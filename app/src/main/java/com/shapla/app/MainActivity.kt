@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
@@ -252,7 +253,7 @@ fun ShaplaCompleteApp(context: Context) {
                 caption = "গ্রামের পরিবেশ ও প্রতিদিনের গল্প",
                 mediaSummary = "গ্রামীণ জীবন ও মানুষের ভালোবাসা",
                 likesCount = 28,
-                comments = mutableStateListOf("খুব সুন্দর ভাই!"),
+                comments = mutableListOf("খুব সুন্দর ভাই!"),
                 sharesCount = 3
             ),
             AppPost(
@@ -267,7 +268,7 @@ fun ShaplaCompleteApp(context: Context) {
                 caption = "শুধু বয়স হলেই তো আর বুদ্ধি বাড়ে না",
                 mediaSummary = "AI content • স্থানীয় বাজার ও গল্প",
                 likesCount = 142,
-                comments = mutableStateListOf("একদম ঠিক কথা!", "দারুণ হয়েছে।"),
+                comments = mutableListOf("একদম ঠিক কথা!", "দারুণ হয়েছে।"),
                 sharesCount = 15
             )
         )
@@ -1053,26 +1054,16 @@ fun ReelSettingsToolbarScreen(
                 HorizontalDivider(color = BorderGray)
             }
 
-            item {
-                ReelSettingNavigationRow("Share to groups", "Select groups to reach more viewers") {
-                    activeSettingDialog = "Share to groups"
-                }
-            }
+            item { ReelSettingNavigationRow("Share to groups", "Select groups to reach more viewers") { activeSettingDialog = "Share to groups" } }
 
             item {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Add AI label", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = InkBlack)
-                        Text(
-                            "This label is required for realistic content that's created or edited with AI.",
-                            fontSize = 12.sp,
-                            color = InkMuted
-                        )
+                        Text("This label is required for realistic content that's created or edited with AI.", fontSize = 12.sp, color = InkMuted)
                     }
                     Switch(checked = addAiLabel, onCheckedChange = { addAiLabel = it })
                 }
@@ -1081,9 +1072,7 @@ fun ReelSettingsToolbarScreen(
 
             item {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("Boost reel", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = InkBlack, modifier = Modifier.weight(1f))
@@ -1557,12 +1546,18 @@ fun ChatRoomScreen(
     onSendMessage: (String) -> Unit
 ) {
     var input by remember { mutableStateOf("") }
-    var showCallMenu by remember { mutableStateOf(false) }
     var showPlusMenu by remember { mutableStateOf(false) }
+    var showInfoDialog by remember { mutableStateOf(false) }
+    var showEmojiBar by remember { mutableStateOf(false) }
+    var isRecordingVoice by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-        if (uri != null) onSendMessage("সংযুক্ত ফাইল/ছবি: ${uri.lastPathSegment ?: "file"}")
+    val galleryPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) onSendMessage("📷 গ্যালারি ফটো/ভিডিও: ${uri.lastPathSegment ?: "media"}")
+    }
+
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) onSendMessage("📎 ফাইল: ${uri.lastPathSegment ?: "document"}")
     }
 
     LaunchedEffect(thread.messages.size) {
@@ -1574,21 +1569,67 @@ fun ChatRoomScreen(
         topBar = {
             Surface(color = PureWhite, modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
                 Column {
-                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = BrandBlue) }
-                        Box(modifier = Modifier.size(38.dp).clip(CircleShape).background(thread.avatarColor), contentAlignment = Alignment.Center) {
-                            Text(thread.initials, color = PureWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = BrandBlue)
+                        }
+                        Box(modifier = Modifier.size(38.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(thread.avatarColor),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(thread.initials, color = PureWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            }
+                            if (thread.isOnline) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(11.dp)
+                                        .align(Alignment.BottomEnd)
+                                        .clip(CircleShape)
+                                        .background(OnlineGreen)
+                                        .border(2.dp, PureWhite, CircleShape)
+                                )
+                            }
                         }
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(thread.name, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            Text(if (thread.isOnline) "Active now" else thread.timeOrDay, fontSize = 11.sp, color = if (thread.isOnline) OnlineGreen else InkMuted)
+                            Text(
+                                text = thread.name,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = InkBlack,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = if (thread.isOnline) "Active now" else "Active ${thread.timeOrDay}",
+                                fontSize = 11.sp,
+                                color = InkMuted
+                            )
                         }
-                        Box {
-                            IconButton(onClick = { showCallMenu = true }) { Icon(Icons.Default.Call, contentDescription = "Call", tint = BrandBlue) }
-                            DropdownMenu(expanded = showCallMenu, onDismissRequest = { showCallMenu = false }) {
-                                CleanMenuItemRow(Icons.Default.Call, "ভিডিও কল (Video Call)") { showCallMenu = false; onStartCall("Video Call") }
-                                CleanMenuItemRow(Icons.Default.Call, "অডিও কল (Audio Call)") { showCallMenu = false; onStartCall("Audio Call") }
+                        IconButton(onClick = { onStartCall("Audio Call") }) {
+                            Icon(Icons.Default.Call, contentDescription = "Audio Call", tint = BrandBlue)
+                        }
+                        IconButton(onClick = { onStartCall("Video Call") }) {
+                            Icon(Icons.Default.PlayArrow, contentDescription = "Video Call", tint = BrandBlue)
+                        }
+                        IconButton(onClick = { showInfoDialog = true }) {
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(CircleShape)
+                                    .background(BrandBlue),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("i", color = PureWhite, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                             }
                         }
                     }
@@ -1599,37 +1640,170 @@ fun ChatRoomScreen(
         bottomBar = {
             Surface(color = PureWhite, modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
                 Column {
+                    if (showEmojiBar) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(SoftGray)
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceAround
+                        ) {
+                            listOf("😊", "😂", "❤️", "👍", "🤲", "🔥", "😢").forEach { emoji ->
+                                Text(
+                                    text = emoji,
+                                    fontSize = 22.sp,
+                                    modifier = Modifier.clickable { input += emoji }
+                                )
+                            }
+                        }
+                    }
+
                     HorizontalDivider(color = BorderGray)
-                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { showPlusMenu = true }) { Icon(Icons.Default.Add, contentDescription = "More", tint = BrandBlue) }
-                        OutlinedTextField(value = input, onValueChange = { input = it }, modifier = Modifier.weight(1f), placeholder = { Text("Message...") }, shape = RoundedCornerShape(22.dp), singleLine = true)
-                        Spacer(modifier = Modifier.width(6.dp))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { showPlusMenu = true }, modifier = Modifier.size(34.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(BrandBlue),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = "More", tint = PureWhite, modifier = Modifier.size(18.dp))
+                            }
+                        }
+
+                        IconButton(
+                            onClick = { onSendMessage("📸 ক্যামেরা থেকে ছবি তোলা হয়েছে") },
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Icon(Icons.Default.Star, contentDescription = "Camera", tint = BrandBlue, modifier = Modifier.size(22.dp))
+                        }
+
+                        IconButton(
+                            onClick = { galleryPicker.launch("image/*") },
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Icon(Icons.Default.AccountCircle, contentDescription = "Gallery", tint = BrandBlue, modifier = Modifier.size(22.dp))
+                        }
+
+                        IconButton(
+                            onClick = {
+                                if (!isRecordingVoice) {
+                                    isRecordingVoice = true
+                                } else {
+                                    isRecordingVoice = false
+                                    onSendMessage("🎤 ভয়েস মেসেজ (0:08)")
+                                }
+                            },
+                            modifier = Modifier.size(34.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Call,
+                                contentDescription = "Voice Mic",
+                                tint = if (isRecordingVoice) DangerRed else BrandBlue,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(4.dp))
+
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(40.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(SoftGray)
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                                if (input.isEmpty()) {
+                                    Text(
+                                        text = if (isRecordingVoice) "Recording voice..." else "Message",
+                                        color = if (isRecordingVoice) DangerRed else InkMuted,
+                                        fontSize = 14.sp
+                                    )
+                                }
+                                BasicTextField(
+                                    value = input,
+                                    onValueChange = { input = it },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            Text(
+                                text = "😊",
+                                fontSize = 18.sp,
+                                modifier = Modifier.clickable { showEmojiBar = !showEmojiBar }
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(4.dp))
+
                         IconButton(
                             onClick = {
                                 val clean = input.trim()
                                 if (clean.isNotEmpty()) {
                                     onSendMessage(clean)
                                     input = ""
+                                    showEmojiBar = false
+                                } else {
+                                    onSendMessage("👍")
                                 }
-                            }
-                        ) { Icon(Icons.Default.Send, contentDescription = "Send", tint = BrandBlue) }
+                            },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (input.isNotBlank()) Icons.Default.Send else Icons.Default.ThumbUp,
+                                contentDescription = if (input.isNotBlank()) "Send" else "Like",
+                                tint = BrandBlue,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     }
                 }
             }
         }
     ) { innerPadding ->
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize().background(PureWhite).padding(innerPadding).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .background(PureWhite)
+                .padding(innerPadding)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             items(thread.messages, key = { it.id }) { msg ->
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = if (msg.isFromMe) Arrangement.End else Arrangement.Start) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = if (msg.isFromMe) Alignment.End else Alignment.Start
+                ) {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(18.dp),
                         color = if (msg.isFromMe) BrandBlue else SoftGray,
                         modifier = Modifier.widthIn(max = 280.dp)
                     ) {
-                        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                            Text(msg.text, color = if (msg.isFromMe) PureWhite else InkBlack, fontSize = 14.sp)
-                            Text(msg.time, color = if (msg.isFromMe) PureWhite else InkMuted, fontSize = 10.sp)
-                        }
+                        Text(
+                            text = msg.text,
+                            color = if (msg.isFromMe) PureWhite else InkBlack,
+                            fontSize = 14.sp,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+                        )
+                    }
+                    if (msg.isFromMe) {
+                        Text(
+                            text = "Delivered ${msg.time}",
+                            fontSize = 10.sp,
+                            color = InkMuted,
+                            modifier = Modifier.padding(top = 2.dp, end = 4.dp)
+                        )
                     }
                 }
             }
@@ -1640,15 +1814,32 @@ fun ChatRoomScreen(
         AlertDialog(
             onDismissRequest = { showPlusMenu = false },
             containerColor = PureWhite,
-            title = { Text("সংযুক্ত করুন", fontWeight = FontWeight.Bold) },
+            title = { Text("আরও টুলস", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextButton(onClick = { showPlusMenu = false; picker.launch("image/*") }) { Text("ফটো ও গ্যালারি") }
-                    TextButton(onClick = { showPlusMenu = false; picker.launch("*/*") }) { Text("ফাইল ও ডকুমেন্ট") }
-                    TextButton(onClick = { showPlusMenu = false; onSendMessage("লোকেশন পাঠানো হয়েছে") }) { Text("লোকেশন") }
+                    TextButton(onClick = { showPlusMenu = false; filePicker.launch("*/*") }) { Text("ফাইল ও ডকুমেন্ট পাঠান") }
+                    TextButton(onClick = { showPlusMenu = false; onSendMessage("📍 লোকেশন শেয়ার করা হয়েছে") }) { Text("লোকেশন পাঠান") }
+                    TextButton(onClick = { showPlusMenu = false; onSendMessage("🎬 একটি রিল ভিডিও শেয়ার করা হয়েছে") }) { Text("রিল ভিডিও শেয়ার করুন") }
                 }
             },
             confirmButton = { TextButton(onClick = { showPlusMenu = false }) { Text("বন্ধ") } }
+        )
+    }
+
+    if (showInfoDialog) {
+        AlertDialog(
+            onDismissRequest = { showInfoDialog = false },
+            containerColor = PureWhite,
+            title = { Text(thread.name, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("স্ট্যাটাস: ${if (thread.isOnline) "Active now" else thread.timeOrDay}", color = InkMuted)
+                    Text("• অডিও ও ভিডিও কল সক্রিয়")
+                    Text("• মিডিয়া, ফাইল ও লিংক দেখুন")
+                    Text("• নোটিফিকেশন ও প্রাইভেসি সেটিংস")
+                }
+            },
+            confirmButton = { TextButton(onClick = { showInfoDialog = false }) { Text("ঠিক আছে", color = BrandBlue) } }
         )
     }
 }
