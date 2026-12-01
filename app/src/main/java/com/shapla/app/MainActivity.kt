@@ -263,7 +263,7 @@ fun ShaplaLotusLogo(
 
             val leaf = Path().apply {
                 moveTo(w * 0.12f, h * 0.74f)
-                quadraticTo(w * 0.50f, h * 0.96f, w * 0.88f, h * 0.74f)
+                quadraticBezierTo(w * 0.50f, h * 0.96f, w * 0.88f, h * 0.74f)
                 lineTo(w * 0.50f, h * 0.84f)
                 close()
             }
