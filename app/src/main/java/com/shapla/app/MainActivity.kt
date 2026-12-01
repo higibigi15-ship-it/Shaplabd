@@ -11,7 +11,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -67,7 +69,7 @@ fun ShaplaMainApp() {
                         onClick = { currentScreen = "home" }
                     )
                     NavigationBarItem(
-                        icon = { Icon(Icons.Default.Folder, contentDescription = "Vault") },
+                        icon = { Icon(Icons.Default.List, contentDescription = "Vault") },
                         label = { Text("ভল্ট") },
                         selected = currentScreen == "vault",
                         onClick = { currentScreen = "vault" }
@@ -260,7 +262,7 @@ fun ShaplaHomeScreen() {
                         modifier = Modifier.padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Folder, contentDescription = null, tint = ShaplaGreen)
+                        Icon(Icons.Default.List, contentDescription = null, tint = ShaplaGreen)
                         Spacer(modifier = Modifier.width(16.dp))
                         Text(
                             text = folder,
