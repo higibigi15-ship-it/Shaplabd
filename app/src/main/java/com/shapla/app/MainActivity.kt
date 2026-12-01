@@ -32,15 +32,11 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Send
@@ -53,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -163,11 +160,29 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
+private fun CleanMenuItemRow(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(imageVector = icon, contentDescription = null, tint = InkBlack, modifier = Modifier.size(20.dp))
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(text = label, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = InkBlack)
+    }
+}
+
+@Composable
 fun ShaplaCompleteApp(context: Context) {
     val authPrefs = remember { context.getSharedPreferences("shapla_session", Context.MODE_PRIVATE) }
     var isLoggedIn by remember { mutableStateOf(authPrefs.getBoolean("logged_in", false)) }
 
-    // Screens: "home", "reels", "messenger", "notifications", "profile", "reel_editor", "reel_settings"
     var currentScreen by remember { mutableStateOf("home") }
     val backStack = remember { mutableStateListOf<String>() }
 
@@ -178,19 +193,17 @@ fun ShaplaCompleteApp(context: Context) {
         }
     }
 
-    var homeTab by remember { mutableStateOf("Stories") } // "Stories" or "Reels"
+    var homeTab by remember { mutableStateOf("Stories") }
     var activeChatId by remember { mutableStateOf<Int?>(null) }
     var showTopPlusMenu by remember { mutableStateOf(false) }
     var showSearchBar by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
-    // Reel Editor -> Reel Settings shared draft state
     var draftAudio by remember { mutableStateOf("Original Audio • Ip Vai") }
     var draftEffect by remember { mutableStateOf("Natural") }
     var draftOverlayText by remember { mutableStateOf("") }
     var draftSticker by remember { mutableStateOf("") }
 
-    // Popups & Dialogs
     var showPostDialog by remember { mutableStateOf(false) }
     var showStoryDialog by remember { mutableStateOf(false) }
     var showLiveDialog by remember { mutableStateOf(false) }
@@ -200,7 +213,6 @@ fun ShaplaCompleteApp(context: Context) {
     var activeCallType by remember { mutableStateOf("Audio Call") }
     var statusBanner by remember { mutableStateOf("") }
 
-    // Back button navigates step-by-step instead of exiting the app immediately
     BackHandler(enabled = isLoggedIn && (activeChatId != null || backStack.isNotEmpty() || currentScreen != "home")) {
         if (activeChatId != null) {
             activeChatId = null
@@ -294,7 +306,6 @@ fun ShaplaCompleteApp(context: Context) {
         return
     }
 
-    // 1. Inside a Friend Chat Room
     val activeThread = threads.find { it.id == activeChatId }
     if (activeThread != null) {
         ChatRoomScreen(
@@ -331,7 +342,6 @@ fun ShaplaCompleteApp(context: Context) {
         return
     }
 
-    // 2. Reel Editor Screen (Screenshot 2 of new batch: Add audio, Audio, Edit, Effects, Text, Stickers, Next)
     if (currentScreen == "reel_editor") {
         ReelEditorToolbarScreen(
             audioName = draftAudio,
@@ -351,7 +361,6 @@ fun ShaplaCompleteApp(context: Context) {
         return
     }
 
-    // 3. Reel Settings Screen (Screenshots 3, 4, 5 of new batch: all 16 settings + Save draft + Share now)
     if (currentScreen == "reel_settings") {
         ReelSettingsToolbarScreen(
             audioName = draftAudio,
@@ -408,7 +417,6 @@ fun ShaplaCompleteApp(context: Context) {
         return
     }
 
-    // 4. Main App Shell (Home, Reels, Messenger, Notifications, Profile)
     Scaffold(
         containerColor = PureWhite,
         topBar = {
@@ -437,41 +445,19 @@ fun ShaplaCompleteApp(context: Context) {
                             modifier = Modifier.weight(1f)
                         )
 
-                        // Top '+' dropdown menu: Post, Story, Reel, Live, Channel (Screenshot 1 of new batch)
                         Box {
                             IconButton(onClick = { showTopPlusMenu = true }) {
                                 Icon(Icons.Default.Add, contentDescription = "Create", tint = InkBlack)
                             }
                             DropdownMenu(
                                 expanded = showTopPlusMenu,
-                                onDismissRequest = { showTopPlusMenu = false },
-                                containerColor = PureWhite
+                                onDismissRequest = { showTopPlusMenu = false }
                             ) {
-                                DropdownMenuItem(
-                                    text = { Text("Post", fontWeight = FontWeight.SemiBold, color = InkBlack) },
-                                    leadingContent = { Icon(Icons.Default.Edit, contentDescription = null, tint = InkBlack) },
-                                    onClick = { showTopPlusMenu = false; showPostDialog = true }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Story", fontWeight = FontWeight.SemiBold, color = InkBlack) },
-                                    leadingContent = { Icon(Icons.Default.Add, contentDescription = null, tint = InkBlack) },
-                                    onClick = { showTopPlusMenu = false; showStoryDialog = true }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Reel", fontWeight = FontWeight.SemiBold, color = InkBlack) },
-                                    leadingContent = { Icon(Icons.Default.PlayArrow, contentDescription = null, tint = InkBlack) },
-                                    onClick = { showTopPlusMenu = false; openScreen("reel_editor") }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Live", fontWeight = FontWeight.SemiBold, color = InkBlack) },
-                                    leadingContent = { Icon(Icons.Default.Call, contentDescription = null, tint = InkBlack) },
-                                    onClick = { showTopPlusMenu = false; showLiveDialog = true }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Channel", fontWeight = FontWeight.SemiBold, color = InkBlack) },
-                                    leadingContent = { Icon(Icons.Default.Email, contentDescription = null, tint = InkBlack) },
-                                    onClick = { showTopPlusMenu = false; openScreen("messenger") }
-                                )
+                                CleanMenuItemRow(Icons.Default.Edit, "Post") { showTopPlusMenu = false; showPostDialog = true }
+                                CleanMenuItemRow(Icons.Default.Add, "Story") { showTopPlusMenu = false; showStoryDialog = true }
+                                CleanMenuItemRow(Icons.Default.PlayArrow, "Reel") { showTopPlusMenu = false; openScreen("reel_editor") }
+                                CleanMenuItemRow(Icons.Default.Call, "Live") { showTopPlusMenu = false; showLiveDialog = true }
+                                CleanMenuItemRow(Icons.Default.Email, "Channel") { showTopPlusMenu = false; openScreen("messenger") }
                             }
                         }
 
@@ -1033,7 +1019,6 @@ fun ReelSettingsToolbarScreen(
                 .background(PureWhite)
                 .padding(innerPadding)
         ) {
-            // Description + Thumbnail Preview + Tips
             item {
                 Row(
                     modifier = Modifier
@@ -1068,14 +1053,12 @@ fun ReelSettingsToolbarScreen(
                 HorizontalDivider(color = BorderGray)
             }
 
-            // Share to groups
             item {
                 ReelSettingNavigationRow("Share to groups", "Select groups to reach more viewers") {
                     activeSettingDialog = "Share to groups"
                 }
             }
 
-            // Add AI label (Switch)
             item {
                 Row(
                     modifier = Modifier
@@ -1096,7 +1079,6 @@ fun ReelSettingsToolbarScreen(
                 HorizontalDivider(color = BorderGray)
             }
 
-            // Boost reel (Switch)
             item {
                 Row(
                     modifier = Modifier
@@ -1110,22 +1092,10 @@ fun ReelSettingsToolbarScreen(
                 HorizontalDivider(color = BorderGray)
             }
 
-            item {
-                ReelSettingNavigationRow("Add to playlist", playlist) { activeSettingDialog = "Playlist" }
-            }
-            item {
-                ReelSettingNavigationRow("Location", location) { activeSettingDialog = "Location" }
-            }
-            item {
-                ReelSettingNavigationRow("Translate your voice with Meta AI", "Reach viewers in more languages.") {
-                    activeSettingDialog = "Translate Voice"
-                }
-            }
-            item {
-                ReelSettingNavigationRow("Tag people", "This also includes Pages.") {
-                    activeSettingDialog = "Tag people"
-                }
-            }
+            item { ReelSettingNavigationRow("Add to playlist", playlist) { activeSettingDialog = "Playlist" } }
+            item { ReelSettingNavigationRow("Location", location) { activeSettingDialog = "Location" } }
+            item { ReelSettingNavigationRow("Translate your voice with Meta AI", "Reach viewers in more languages.") { activeSettingDialog = "Translate Voice" } }
+            item { ReelSettingNavigationRow("Tag people", "This also includes Pages.") { activeSettingDialog = "Tag people" } }
             item {
                 ReelSettingNavigationRow("Share to your story", if (shareToStory) "Story privacy is set to Public." else "Off") {
                     shareToStory = !shareToStory
@@ -1137,51 +1107,15 @@ fun ReelSettingsToolbarScreen(
                     if (affiliateLink.isBlank()) "Include a link to an affiliate product in your reel, and you could earn commissions." else affiliateLink
                 ) { activeSettingDialog = "Affiliate link" }
             }
-            item {
-                ReelSettingNavigationRow("Add a link + more features", "Try Meta One", isLocked = true) {
-                    activeSettingDialog = "Add a link"
-                }
-            }
-            item {
-                ReelSettingNavigationRow("A/B tests", "Test different captions or thumbnails") {
-                    activeSettingDialog = "A/B tests"
-                }
-            }
-            item {
-                ReelSettingNavigationRow("Brand partnerships", "Tag a brand partner and manage ad permissions.") {
-                    activeSettingDialog = "Brand partnerships"
-                }
-            }
-            item {
-                ReelSettingNavigationRow("Monetization", "Your profile can earn.") {
-                    activeSettingDialog = "Monetization"
-                }
-            }
-            item {
-                ReelSettingNavigationRow("Who can see this?", visibility) {
-                    visibility = if (visibility == "Public") "Friends" else "Public"
-                }
-            }
-            item {
-                ReelSettingNavigationRow("Scheduling options", scheduleOption) {
-                    scheduleOption = if (scheduleOption == "Post now") "Schedule for later" else "Post now"
-                }
-            }
-            item {
-                ReelSettingNavigationRow("Closed captions", closedCaptions) {
-                    closedCaptions = if (closedCaptions.startsWith("On")) "Off" else "On · Require Review"
-                }
-            }
-            item {
-                ReelSettingNavigationRow("Invite collaborator", "Share credit for your reel with up to 5 collaborators ($collaborators).") {
-                    activeSettingDialog = "Invite collaborator"
-                }
-            }
-            item {
-                ReelSettingNavigationRow("Add topics", topics) {
-                    activeSettingDialog = "Add topics"
-                }
-            }
+            item { ReelSettingNavigationRow("Add a link + more features", "Try Meta One", isLocked = true) { activeSettingDialog = "Add a link" } }
+            item { ReelSettingNavigationRow("A/B tests", "Test different captions or thumbnails") { activeSettingDialog = "A/B tests" } }
+            item { ReelSettingNavigationRow("Brand partnerships", "Tag a brand partner and manage ad permissions.") { activeSettingDialog = "Brand partnerships" } }
+            item { ReelSettingNavigationRow("Monetization", "Your profile can earn.") { activeSettingDialog = "Monetization" } }
+            item { ReelSettingNavigationRow("Who can see this?", visibility) { visibility = if (visibility == "Public") "Friends" else "Public" } }
+            item { ReelSettingNavigationRow("Scheduling options", scheduleOption) { scheduleOption = if (scheduleOption == "Post now") "Schedule for later" else "Post now" } }
+            item { ReelSettingNavigationRow("Closed captions", closedCaptions) { closedCaptions = if (closedCaptions.startsWith("On")) "Off" else "On · Require Review" } }
+            item { ReelSettingNavigationRow("Invite collaborator", "Share credit for your reel with up to 5 collaborators ($collaborators).") { activeSettingDialog = "Invite collaborator" } }
+            item { ReelSettingNavigationRow("Add topics", topics) { activeSettingDialog = "Add topics" } }
         }
     }
 
@@ -1652,9 +1586,9 @@ fun ChatRoomScreen(
                         }
                         Box {
                             IconButton(onClick = { showCallMenu = true }) { Icon(Icons.Default.Call, contentDescription = "Call", tint = BrandBlue) }
-                            DropdownMenu(expanded = showCallMenu, onDismissRequest = { showCallMenu = false }, containerColor = PureWhite) {
-                                DropdownMenuItem(text = { Text("ভিডিও কল (Video Call)") }, onClick = { showCallMenu = false; onStartCall("Video Call") })
-                                DropdownMenuItem(text = { Text("অডিও কল (Audio Call)") }, onClick = { showCallMenu = false; onStartCall("Audio Call") })
+                            DropdownMenu(expanded = showCallMenu, onDismissRequest = { showCallMenu = false }) {
+                                CleanMenuItemRow(Icons.Default.Call, "ভিডিও কল (Video Call)") { showCallMenu = false; onStartCall("Video Call") }
+                                CleanMenuItemRow(Icons.Default.Call, "অডিও কল (Audio Call)") { showCallMenu = false; onStartCall("Audio Call") }
                             }
                         }
                     }
