@@ -2,6 +2,7 @@ package com.shapla.app
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -52,6 +53,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
@@ -440,105 +442,6 @@ fun ZoomablePhotoDialog(
 }
 
 @Composable
-fun PhotoCropEditDialog(
-    sourcePath: String,
-    title: String = "ছবি ক্রপ ও এডিট",
-    onCancel: () -> Unit,
-    onConfirmPath: (String) -> Unit
-) {
-    val originalBmp = remember(sourcePath) { loadBitmapFromPath(sourcePath) }
-    var rotateDeg by remember { mutableStateOf(0f) }
-    var cropSquare by remember { mutableStateOf(false) }
-
-    Dialog(
-        onDismissRequest = onCancel,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = PureWhite
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    TextButton(onClick = onCancel) {
-                        Text("বাতিল", color = InkMuted, fontWeight = FontWeight.Bold)
-                    }
-                    Text(title, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = InkBlack)
-                    Button(
-                        onClick = {
-                            if (originalBmp != null) {
-                                val saved = saveEditedBitmap(
-                                    context = File(sourcePath).parentFile?.let {
-                                        null
-                                    } ?: return@Button,
-                                    bitmap = originalBmp,
-                                    rotateDeg = rotateDeg,
-                                    cropSquare = cropSquare
-                                )
-                                onConfirmPath(saved ?: sourcePath)
-                            } else {
-                                onConfirmPath(sourcePath)
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)
-                    ) {
-                        Text("ব্যবহার করুন")
-                    }
-                }
-                HorizontalDivider(color = BorderGray)
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .background(SoftGray)
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (originalBmp != null) {
-                        Image(
-                            bitmap = originalBmp.asImageBitmap(),
-                            contentDescription = "Preview",
-                            contentScale = if (cropSquare) ContentScale.Crop else ContentScale.Fit,
-                            modifier = Modifier
-                                .size(if (cropSquare) 260.dp else 300.dp)
-                                .clip(if (cropSquare) RoundedCornerShape(16.dp) else RoundedCornerShape(8.dp))
-                                .graphicsLayer(rotationZ = rotateDeg)
-                        )
-                    }
-                }
-
-                HorizontalDivider(color = BorderGray)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                    OutlinedButton(onClick = { rotateDeg = (rotateDeg + 90f) % 360f }) {
-                        Text("↻ Rotate 90°", color = InkBlack)
-                    }
-                    OutlinedButton(onClick = { cropSquare = !cropSquare }) {
-                        Text(if (cropSquare) "✂ Square: ON" else "✂ Crop 1:1", color = if (cropSquare) BrandBlue else InkBlack)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun PhotoCropEditDialogWithContext(
     context: Context,
     sourcePath: String,
@@ -642,6 +545,15 @@ fun ShaplaCompleteApp(context: Context) {
         langPrefs.edit().putString("lang", code).apply()
         appLang = code
     }
+
+    val settingsPrefs = remember { context.getSharedPreferences("shapla_full_settings", Context.MODE_PRIVATE) }
+    var privateAccount by remember { mutableStateOf(settingsPrefs.getBoolean("private_account", false)) }
+    var onlineStatusVisible by remember { mutableStateOf(settingsPrefs.getBoolean("online_visible", true)) }
+    var pushAlertsEnabled by remember { mutableStateOf(settingsPrefs.getBoolean("push_alerts", true)) }
+    var voiceSoundEnabled by remember { mutableStateOf(settingsPrefs.getBoolean("voice_sound", true)) }
+    var autoPlayMedia by remember { mutableStateOf(settingsPrefs.getBoolean("autoplay_media", true)) }
+    var dataSaverMode by remember { mutableStateOf(settingsPrefs.getBoolean("data_saver", false)) }
+    var defaultPostPrivacy by remember { mutableStateOf(settingsPrefs.getString("post_privacy", "Public") ?: "Public") }
 
     var currentScreen by remember { mutableStateOf("home") }
     val backStack = remember { mutableStateListOf<String>() }
@@ -758,6 +670,28 @@ fun ShaplaCompleteApp(context: Context) {
         )
     }
 
+    fun forwardVoiceToFirstOtherThread(msg: AppMessage) {
+        val target = threads.firstOrNull { it.id != activeChatId } ?: return
+        val nextId = (target.messages.maxOfOrNull { it.id } ?: 0) + 1
+        val timeNow = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
+        target.messages.add(
+            AppMessage(
+                id = nextId,
+                text = "Forwarded voice",
+                isFromMe = true,
+                time = timeNow,
+                kind = MsgKind.VOICE,
+                mediaPath = msg.mediaPath,
+                durationSec = msg.durationSec
+            )
+        )
+        val idx = threads.indexOfFirst { it.id == target.id }
+        if (idx >= 0) {
+            threads[idx] = threads[idx].copy(lastPreview = "You: 🎤 Voice (${msg.durationSec}s)", timeOrDay = timeNow)
+        }
+        statusBanner = if (appLang == "bn") "${target.name}-এ ভয়েস শেয়ার হয়েছে!" else "Voice shared to ${target.name}!"
+    }
+
     if (!isLoggedIn) {
         LoginScreen(
             appLang = appLang,
@@ -785,6 +719,7 @@ fun ShaplaCompleteApp(context: Context) {
                 zoomedImagePath = path
                 zoomedImageCaption = cap
             },
+            onForwardVoice = { forwardVoiceToFirstOtherThread(it) },
             onSendMessage = { newMsg ->
                 val nextId = (activeThread.messages.maxOfOrNull { it.id } ?: 0) + 1
                 val msgWithId = newMsg.copy(id = nextId)
@@ -826,6 +761,62 @@ fun ShaplaCompleteApp(context: Context) {
         return
     }
 
+    if (currentScreen == "full_settings") {
+        FullSettingsHubScreen(
+            context = context,
+            appLang = appLang,
+            onChangeLang = { setLanguage(it) },
+            privateAccount = privateAccount,
+            onTogglePrivateAccount = {
+                privateAccount = it
+                settingsPrefs.edit().putBoolean("private_account", it).apply()
+            },
+            onlineStatusVisible = onlineStatusVisible,
+            onToggleOnlineStatus = {
+                onlineStatusVisible = it
+                settingsPrefs.edit().putBoolean("online_visible", it).apply()
+            },
+            pushAlertsEnabled = pushAlertsEnabled,
+            onTogglePushAlerts = {
+                pushAlertsEnabled = it
+                settingsPrefs.edit().putBoolean("push_alerts", it).apply()
+            },
+            voiceSoundEnabled = voiceSoundEnabled,
+            onToggleVoiceSound = {
+                voiceSoundEnabled = it
+                settingsPrefs.edit().putBoolean("voice_sound", it).apply()
+            },
+            autoPlayMedia = autoPlayMedia,
+            onToggleAutoPlay = {
+                autoPlayMedia = it
+                settingsPrefs.edit().putBoolean("autoplay_media", it).apply()
+            },
+            dataSaverMode = dataSaverMode,
+            onToggleDataSaver = {
+                dataSaverMode = it
+                settingsPrefs.edit().putBoolean("data_saver", it).apply()
+            },
+            defaultPostPrivacy = defaultPostPrivacy,
+            onCyclePostPrivacy = {
+                defaultPostPrivacy = if (defaultPostPrivacy == "Public") "Friends" else "Public"
+                settingsPrefs.edit().putString("post_privacy", defaultPostPrivacy).apply()
+            },
+            onBack = {
+                if (backStack.isNotEmpty()) currentScreen = backStack.removeAt(backStack.lastIndex)
+                else currentScreen = "profile"
+            },
+            onOpenProfile = { openScreen("profile") },
+            onLogout = {
+                authPrefs.edit().putBoolean("logged_in", false).apply()
+                isLoggedIn = false
+                activeChatId = null
+                backStack.clear()
+                currentScreen = "home"
+            }
+        )
+        return
+    }
+
     if (currentScreen == "reel_editor") {
         ReelEditorToolbarScreen(
             audioName = draftAudio,
@@ -849,6 +840,7 @@ fun ShaplaCompleteApp(context: Context) {
         ReelSettingsToolbarScreen(
             audioName = draftAudio,
             overlayText = draftOverlayText,
+            initialVisibility = defaultPostPrivacy,
             onBack = {
                 if (backStack.isNotEmpty()) currentScreen = backStack.removeAt(backStack.lastIndex)
                 else currentScreen = "reel_editor"
@@ -883,7 +875,7 @@ fun ShaplaCompleteApp(context: Context) {
                         avatarColor = ShaplaGreen,
                         timeAgo = "Just now",
                         isFollowing = true,
-                        isOnline = true,
+                        isOnline = onlineStatusVisible,
                         isAiLabeled = isAi,
                         caption = description.ifBlank { "নতুন রিল শেয়ার করা হয়েছে" },
                         mediaSummary = "Reel ($visibility) • Audio: $draftAudio • Topics: $topics"
@@ -930,6 +922,10 @@ fun ShaplaCompleteApp(context: Context) {
                             fontSize = 21.sp,
                             modifier = Modifier.weight(1f)
                         )
+
+                        IconButton(onClick = { openScreen("full_settings") }) {
+                            Icon(Icons.Default.Settings, contentDescription = "Full Settings", tint = InkBlack)
+                        }
 
                         Box {
                             IconButton(onClick = { showTopPlusMenu = true }) {
@@ -1007,7 +1003,7 @@ fun ShaplaCompleteApp(context: Context) {
                 NavigationBarItem(
                     icon = {
                         BadgedBox(badge = {
-                            val u = alerts.count { it.isUnread }
+                            val u = if (pushAlertsEnabled) alerts.count { it.isUnread } else 0
                             if (u > 0) Badge { Text("$u") }
                         }) {
                             Icon(Icons.Default.Notifications, contentDescription = "Alerts")
@@ -1047,7 +1043,6 @@ fun ShaplaCompleteApp(context: Context) {
 
             when (currentScreen) {
                 "home" -> HomeToolbarScreen(
-                    context = context,
                     appLang = appLang,
                     selectedTab = homeTab,
                     onTabChange = { homeTab = it },
@@ -1128,6 +1123,7 @@ fun ShaplaCompleteApp(context: Context) {
                     posts = posts,
                     appLang = appLang,
                     onChangeLang = { setLanguage(it) },
+                    onOpenFullSettings = { openScreen("full_settings") },
                     onOpenPostDialog = { showPostDialog = true },
                     onOpenStoryDialog = { showStoryDialog = true },
                     onOpenReelEditor = { openScreen("reel_editor") },
@@ -1201,7 +1197,7 @@ fun ShaplaCompleteApp(context: Context) {
                                 avatarColor = ShaplaGreen,
                                 timeAgo = "Just now",
                                 isFollowing = true,
-                                isOnline = true,
+                                isOnline = onlineStatusVisible,
                                 isAiLabeled = isAi,
                                 caption = text.ifBlank { if (pickedPostPhoto != null) "ছবি শেয়ার করা হয়েছে" else "নতুন আপডেট!" },
                                 imagePath = pickedPostPhoto
@@ -1298,6 +1294,181 @@ fun ShaplaCompleteApp(context: Context) {
 }
 
 @Composable
+fun FullSettingsHubScreen(
+    context: Context,
+    appLang: String,
+    onChangeLang: (String) -> Unit,
+    privateAccount: Boolean,
+    onTogglePrivateAccount: (Boolean) -> Unit,
+    onlineStatusVisible: Boolean,
+    onToggleOnlineStatus: (Boolean) -> Unit,
+    pushAlertsEnabled: Boolean,
+    onTogglePushAlerts: (Boolean) -> Unit,
+    voiceSoundEnabled: Boolean,
+    onToggleVoiceSound: (Boolean) -> Unit,
+    autoPlayMedia: Boolean,
+    onToggleAutoPlay: (Boolean) -> Unit,
+    dataSaverMode: Boolean,
+    onToggleDataSaver: (Boolean) -> Unit,
+    defaultPostPrivacy: String,
+    onCyclePostPrivacy: () -> Unit,
+    onBack: () -> Unit,
+    onOpenProfile: () -> Unit,
+    onLogout: () -> Unit
+) {
+    val isBn = appLang == "bn"
+    val appPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+
+    Scaffold(
+        containerColor = PureWhite,
+        topBar = {
+            Surface(color = PureWhite, modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = InkBlack)
+                        }
+                        Text(
+                            text = if (isBn) "পূর্ণাঙ্গ সেটিংস" else "Full Settings",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 19.sp,
+                            color = InkBlack,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    HorizontalDivider(color = BorderGray)
+                }
+            }
+        }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().background(PureWhite).padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Text(if (isBn) "১. ভাষা ও অ্যাকাউন্ট" else "1. Language & Account", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = BrandBlue)
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = appLang == "bn", onClick = { onChangeLang("bn") }, label = { Text("বাংলা") })
+                    FilterChip(selected = appLang == "en", onClick = { onChangeLang("en") }, label = { Text("English") })
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(onClick = onOpenProfile, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (isBn) "প্রোফাইল ছবি, কভার, লোকেশন ও শখ সেটিংস" else "Profile Photo, Cover, Location & Hobby", color = InkBlack)
+                }
+            }
+
+            item {
+                HorizontalDivider(color = BorderGray)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(if (isBn) "২. প্রাইভেসি ও ভিজিবিলিটি" else "2. Privacy & Visibility", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = BrandBlue)
+                SettingsSwitchRow(
+                    title = if (isBn) "প্রাইভেট অ্যাকাউন্ট মোড" else "Private Account Mode",
+                    subtitle = if (isBn) "সীমিত দর্শককে প্রোফাইল ও কন্টেন্ট দেখান" else "Restrict profile & activity visibility",
+                    checked = privateAccount,
+                    onCheckedChange = onTogglePrivateAccount
+                )
+                SettingsSwitchRow(
+                    title = if (isBn) "অ্যাক্টিভ/অনলাইন স্ট্যাটাস দেখান" else "Show Active Status",
+                    subtitle = if (isBn) "চ্যাটে আপনার অনলাইন স্ট্যাটাস দেখান" else "Show when you are active in chat",
+                    checked = onlineStatusVisible,
+                    onCheckedChange = onToggleOnlineStatus
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { onCyclePostPrivacy() }.padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(if (isBn) "ডিফল্ট পোস্ট/রিল প্রাইভেসি" else "Default Post & Reel Privacy", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                        Text(defaultPostPrivacy, fontSize = 12.sp, color = BrandBlue)
+                    }
+                    Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = InkMuted)
+                }
+            }
+
+            item {
+                HorizontalDivider(color = BorderGray)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(if (isBn) "৩. নোটিফিকেশন, ভয়েস ও মিডিয়া" else "3. Alerts, Voice & Media", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = BrandBlue)
+                SettingsSwitchRow(
+                    title = if (isBn) "নোটিফিকেশন ব্যাজ ও অ্যালার্ট" else "Notification Alerts",
+                    subtitle = if (isBn) "লাইক, কমেন্ট ও রিল আপডেট দেখান" else "Show likes, comments & reel alerts",
+                    checked = pushAlertsEnabled,
+                    onCheckedChange = onTogglePushAlerts
+                )
+                SettingsSwitchRow(
+                    title = if (isBn) "ভয়েস ও সাউন্ড ফিডব্যাক" else "Voice & Sound Feedback",
+                    subtitle = if (isBn) "ভয়েস রেকর্ড ও প্লেব্যাক সাউন্ড সক্রিয় রাখুন" else "Enable voice recording & playback",
+                    checked = voiceSoundEnabled,
+                    onCheckedChange = onToggleVoiceSound
+                )
+                SettingsSwitchRow(
+                    title = if (isBn) "অটো-প্লে মিডিয়া" else "Auto-Play Media",
+                    subtitle = if (isBn) "ফিডে মিডিয়া প্রিভিউ চালু রাখুন" else "Keep feed media previews enabled",
+                    checked = autoPlayMedia,
+                    onCheckedChange = onToggleAutoPlay
+                )
+                SettingsSwitchRow(
+                    title = if (isBn) "ডাটা সেভার মোড" else "Data Saver Mode",
+                    subtitle = if (isBn) "মোবাইল ডাটা সাশ্রয় করুন" else "Reduce mobile data usage",
+                    checked = dataSaverMode,
+                    onCheckedChange = onToggleDataSaver
+                )
+            }
+
+            item {
+                HorizontalDivider(color = BorderGray)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(if (isBn) "৪. ডিভাইস পারমিশন ও সেশন" else "4. Permissions & Session", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = BrandBlue)
+                Spacer(modifier = Modifier.height(6.dp))
+                OutlinedButton(
+                    onClick = {
+                        val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = Uri.fromParts("package", context.packageName, null)
+                        }
+                        appPermLauncher.launch(intent)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (isBn) "মাইক্রোফোন ও স্টোরেজ পারমিশন সেটিংস খুলুন" else "Open Mic & Storage Permissions", color = InkBlack)
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Button(
+                    onClick = onLogout,
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = DangerRed)
+                ) {
+                    Text(if (isBn) "অ্যাকাউন্ট লগ আউট করুন" else "Log Out", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = InkBlack)
+            Text(subtitle, fontSize = 12.sp, color = InkMuted)
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
 fun ChatRoomScreen(
     context: Context,
     thread: AppChatThread,
@@ -1305,6 +1476,7 @@ fun ChatRoomScreen(
     onBack: () -> Unit,
     onStartCall: (String) -> Unit,
     onOpenPhotoZoom: (String, String) -> Unit,
+    onForwardVoice: (AppMessage) -> Unit,
     onSendMessage: (AppMessage) -> Unit
 ) {
     var input by remember { mutableStateOf("") }
@@ -1749,7 +1921,7 @@ fun ChatRoomScreen(
                                     .clip(RoundedCornerShape(18.dp))
                                     .background(if (msg.isFromMe) BrandBlue else SoftGray)
                                     .clickable { togglePlayVoice(msg) }
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -1758,13 +1930,24 @@ fun ChatRoomScreen(
                                     tint = if (msg.isFromMe) PureWhite else BrandBlue,
                                     modifier = Modifier.size(22.dp)
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = if (isPlaying) "Playing... (${msg.durationSec}s)" else "🎤 Voice (${msg.durationSec}s)",
                                     color = if (msg.isFromMe) PureWhite else InkBlack,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
+                                if (!msg.mediaPath.isNullOrBlank()) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Icon(
+                                        imageVector = Icons.Default.Share,
+                                        contentDescription = "Share voice",
+                                        tint = if (msg.isFromMe) PureWhite else BrandBlue,
+                                        modifier = Modifier
+                                            .size(18.dp)
+                                            .clickable { onForwardVoice(msg) }
+                                    )
+                                }
                             }
                         }
 
@@ -1833,7 +2016,7 @@ fun ChatRoomScreen(
                     Text("Status: ${if (thread.isOnline) "Active now" else thread.timeOrDay}", color = InkMuted)
                     Text("• Audio & Video Call ready")
                     Text("• Tap photos to zoom with fingers")
-                    Text("• Tap voice messages to play/stop")
+                    Text("• Tap voice messages to play/stop & share")
                 }
             },
             confirmButton = { TextButton(onClick = { showInfoDialog = false }) { Text("OK", color = BrandBlue) } }
@@ -1847,6 +2030,7 @@ fun CreatorProfileToolbarScreen(
     posts: MutableList<AppPost>,
     appLang: String,
     onChangeLang: (String) -> Unit,
+    onOpenFullSettings: () -> Unit,
     onOpenPostDialog: () -> Unit,
     onOpenStoryDialog: () -> Unit,
     onOpenReelEditor: () -> Unit,
@@ -1866,7 +2050,7 @@ fun CreatorProfileToolbarScreen(
     var selectedLocation by remember { mutableStateOf(prefs.getString("location", "") ?: "") }
     var selectedHobby by remember { mutableStateOf(prefs.getString("hobby", "") ?: "") }
 
-    var pendingPhotoTarget by remember { mutableStateOf<String?>(null) } // "avatar" or "cover"
+    var pendingPhotoTarget by remember { mutableStateOf<String?>(null) }
     var pendingRawPhotoPath by remember { mutableStateOf<String?>(null) }
 
     var selectedTab by remember { mutableStateOf("All") }
@@ -1916,7 +2100,6 @@ fun CreatorProfileToolbarScreen(
     LazyColumn(modifier = Modifier.fillMaxSize().background(PureWhite)) {
         item {
             Column(modifier = Modifier.fillMaxWidth()) {
-                // Cover photo area with real change tool
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1968,7 +2151,6 @@ fun CreatorProfileToolbarScreen(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Profile photo with real change tool
                     Box(modifier = Modifier.size(104.dp)) {
                         if (avatarBmp != null) {
                             Image(
@@ -2029,7 +2211,6 @@ fun CreatorProfileToolbarScreen(
                     Text("14K followers · 0 following · ${posts.size} posts", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
 
                     Spacer(modifier = Modifier.height(10.dp))
-                    // Language toggle tool (Bangla / English)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -2044,6 +2225,11 @@ fun CreatorProfileToolbarScreen(
                             onClick = { onChangeLang("en") },
                             label = { Text("English") }
                         )
+                        OutlinedButton(onClick = onOpenFullSettings) {
+                            Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(16.dp), tint = BrandBlue)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(if (appLang == "bn") "সব সেটিংস" else "All Settings", color = BrandBlue, fontSize = 12.sp)
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -2330,7 +2516,6 @@ fun CreatorProfileToolbarScreen(
 
 @Composable
 fun HomeToolbarScreen(
-    context: Context,
     appLang: String,
     selectedTab: String,
     onTabChange: (String) -> Unit,
@@ -2867,6 +3052,7 @@ fun ReelEditorToolbarScreen(
 fun ReelSettingsToolbarScreen(
     audioName: String,
     overlayText: String,
+    initialVisibility: String = "Public",
     onBack: () -> Unit,
     onSaveDraft: () -> Unit,
     onShareNow: (String, Boolean, String, String, Boolean) -> Unit
@@ -2876,7 +3062,7 @@ fun ReelSettingsToolbarScreen(
     var boostReel by remember { mutableStateOf(false) }
     var shareToStory by remember { mutableStateOf(true) }
     var closedCaptions by remember { mutableStateOf("On · Require Review") }
-    var visibility by remember { mutableStateOf("Public") }
+    var visibility by remember { mutableStateOf(initialVisibility) }
     var scheduleOption by remember { mutableStateOf("Post now") }
     var location by remember { mutableStateOf("") }
     var playlist by remember { mutableStateOf("") }
