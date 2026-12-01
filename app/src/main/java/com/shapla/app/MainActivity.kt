@@ -1,8 +1,6 @@
 package com.shapla.app
 
 import android.Manifest
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -72,7 +70,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -89,7 +86,6 @@ import androidx.core.content.ContextCompat
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -145,8 +141,7 @@ data class AppReel(
     val audioName: String,
     val isAiLabeled: Boolean = false,
     val visibility: String = "Public",
-    val topics: String = "General",
-    val scheduleInfo: String = "Post now"
+    val topics: String = "General"
 )
 
 data class AppStory(
@@ -887,7 +882,7 @@ fun ShaplaCompleteApp(context: Context) {
                 backStack.clear()
                 currentScreen = "home"
             },
-            onShareNow = { description, isAi, visibility, topics, scheduleLabel, shareToStory ->
+            onShareNow = { description, isAi, visibility, topics, shareToStory ->
                 val nextId = (reels.maxOfOrNull { it.id } ?: 0) + 1
                 reels.add(
                     0,
@@ -899,8 +894,7 @@ fun ShaplaCompleteApp(context: Context) {
                         audioName = draftAudio,
                         isAiLabeled = isAi,
                         visibility = visibility,
-                        topics = topics,
-                        scheduleInfo = scheduleLabel
+                        topics = topics
                     )
                 )
                 val nextPostId = (posts.maxOfOrNull { it.id } ?: 0) + 1
@@ -911,19 +905,19 @@ fun ShaplaCompleteApp(context: Context) {
                         author = userName,
                         initials = makeInitials(userName),
                         avatarColor = ShaplaGreen,
-                        timeAgo = if (scheduleLabel == "Post now") "Just now" else scheduleLabel,
+                        timeAgo = "Just now",
                         isFollowing = true,
                         isOnline = onlineStatusVisible,
                         isAiLabeled = isAi,
                         caption = description.ifBlank { "নতুন রিল শেয়ার করা হয়েছে" },
-                        mediaSummary = "Reel ($visibility) • $scheduleLabel • Audio: $draftAudio"
+                        mediaSummary = "Reel ($visibility) • Audio: $draftAudio • Topics: $topics"
                     )
                 )
                 if (shareToStory) {
                     val stId = (stories.maxOfOrNull { it.id } ?: 0) + 1
                     stories.add(0, AppStory(stId, "Your story", description.ifBlank { "নতুন রিল স্টোরি" }, "Just now"))
                 }
-                statusBanner = if (appLang == "bn") "রিল সেট হয়েছে ($scheduleLabel • $visibility)!" else "Reel saved ($scheduleLabel • $visibility)!"
+                statusBanner = if (appLang == "bn") "রিল পাবলিশ হয়েছে ($visibility)!" else "Reel published ($visibility)!"
                 backStack.clear()
                 currentScreen = "home"
             }
@@ -1403,7 +1397,7 @@ fun FullSettingsHubScreen(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(onClick = onOpenProfile, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (isBn) "প্রোফাইল ছবি, কভার, নাম, লোকেশন ও শখ" else "Profile Photo, Cover, Name, Location & Hobby", color = InkBlack)
+                    Text(if (isBn) "প্রোফাইল ছবি, কভার, লোকেশন ও শখ সেটিংস" else "Profile Photo, Cover, Location & Hobby", color = InkBlack)
                 }
             }
 
@@ -2280,31 +2274,11 @@ fun CreatorProfileToolbarScreen(
                         Text(note, fontSize = 11.sp, color = InkMuted, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
                     }
                     Spacer(modifier = Modifier.height(6.dp))
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(name, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, color = InkBlack)
                         Spacer(modifier = Modifier.width(6.dp))
                         Icon(Icons.Default.CheckCircle, contentDescription = null, tint = BrandBlue, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Surface(
-                            shape = CircleShape,
-                            color = SoftGray,
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clickable { showEditDialog = true }
-                        ) {
-                            Icon(
-                                Icons.Default.Edit,
-                                contentDescription = "Edit Name",
-                                tint = BrandBlue,
-                                modifier = Modifier.padding(6.dp)
-                            )
-                        }
                     }
-
                     Text(role, fontSize = 14.sp, color = InkMuted)
                     Text("0 followers · 0 following · $myPostsCount posts", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = InkBlack)
 
@@ -2361,4 +2335,1128 @@ fun CreatorProfileToolbarScreen(
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = if (appLang == "bn") "নাম ও তথ্য এডিট" else "Edit Name
+                    text = if (appLang == "bn") "এডিট প্রোফাইল" else "Edit info",
+                    color = BrandBlue,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clickable { showEditDialog = true }
+                )
+            }
+            HorizontalDivider(color = BorderGray)
+        }
+
+        item {
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(if (appLang == "bn") "আমার তথ্য ও পছন্দ (আপনি সিলেক্ট করুন)" else "Your details & choices", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(SoftGray)
+                        .clickable { showLocationPicker = true }
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (selectedLocation.isBlank()) {
+                            if (appLang == "bn") "📍 লোকেশন সেট করুন (ঢাকা, বরিশাল, সিলেট, সৌদি আরব...)" else "📍 Select your location"
+                        } else {
+                            if (appLang == "bn") "📍 লোকেশন: $selectedLocation (বদলান)" else "📍 Location: $selectedLocation (Change)"
+                        },
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = InkBlack,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = BrandBlue)
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(SoftGray)
+                        .clickable { showHobbyPicker = true }
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (selectedHobby.isBlank()) {
+                            if (appLang == "bn") "♥ পছন্দ/শখ সিলেক্ট করুন (ঘোরাফেরা, খাওয়া-দাওয়া...)" else "♥ Select what you enjoy"
+                        } else {
+                            if (appLang == "bn") "♥ পছন্দ/শখ: $selectedHobby (বদলান)" else "♥ Enjoys: $selectedHobby (Change)"
+                        },
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = InkBlack,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = BrandBlue)
+                }
+            }
+            HorizontalDivider(thickness = 6.dp, color = SoftGray)
+        }
+
+        item {
+            Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(if (appLang == "bn") "সব পোস্ট" else "All posts", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("Filters", color = BrandBlue, fontSize = 14.sp, modifier = Modifier.clickable { onShowStatus("Filter: All posts") })
+                }
+                OutlinedButton(onClick = onOpenPostDialog, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (appLang == "bn") "মনের কথা লিখুন..." else "What's on your mind?", color = InkBlack)
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onOpenReelEditor, modifier = Modifier.weight(1f)) { Text("▶ Reel", color = InkBlack, fontSize = 12.sp) }
+                    OutlinedButton(onClick = onOpenChannel, modifier = Modifier.weight(1f)) { Text("💬 Channel", color = InkBlack, fontSize = 12.sp) }
+                    OutlinedButton(onClick = onOpenLive, modifier = Modifier.weight(1f)) { Text("📹 Live", color = InkBlack, fontSize = 12.sp) }
+                }
+                OutlinedButton(onClick = { showManageDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (appLang == "bn") "পোস্ট ম্যানেজ করুন" else "Manage posts", color = InkBlack, fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (appLang == "bn") "লগ আউট" else "Log Out", color = DangerRed, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+
+    if (showLocationPicker) {
+        val choices = listOf("ঢাকা", "বরিশাল", "সিলেট", "চট্টগ্রাম", "রাজশাহী", "খুলনা", "মানিকগঞ্জ", "সৌদি আরব")
+        var customLoc by remember { mutableStateOf(selectedLocation) }
+        AlertDialog(
+            onDismissRequest = { showLocationPicker = false },
+            containerColor = PureWhite,
+            title = { Text(if (appLang == "bn") "আপনার লোকেশন সিলেক্ট করুন" else "Choose Location", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    choices.forEach { place ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (selectedLocation == place) UnreadBlue else SoftGray)
+                                .clickable {
+                                    selectedLocation = place
+                                    prefs.edit().putString("location", place).apply()
+                                    showLocationPicker = false
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(place, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            if (selectedLocation == place) Text("✓", color = BrandBlue, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    OutlinedTextField(
+                        value = customLoc,
+                        onValueChange = { customLoc = it },
+                        label = { Text(if (appLang == "bn") "অন্য কোনো জায়গা লিখুন" else "Or type custom location") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (customLoc.isNotBlank()) {
+                            selectedLocation = customLoc.trim()
+                            prefs.edit().putString("location", selectedLocation).apply()
+                        }
+                        showLocationPicker = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)
+                ) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { showLocationPicker = false }) { Text("Cancel") } }
+        )
+    }
+
+    if (showHobbyPicker) {
+        val hobbyChoices = listOf("ঘোরাফেরা", "খাওয়া-দাওয়া", "ভ্রমণ", "ফটোগ্রাফি", "গান শোনা", "বই পড়া", "আড্ডা")
+        var customHobby by remember { mutableStateOf(selectedHobby) }
+        AlertDialog(
+            onDismissRequest = { showHobbyPicker = false },
+            containerColor = PureWhite,
+            title = { Text(if (appLang == "bn") "আপনার পছন্দ / শখ সিলেক্ট করুন" else "Choose What You Enjoy", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    hobbyChoices.forEach { h ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (selectedHobby == h) UnreadBlue else SoftGray)
+                                .clickable {
+                                    selectedHobby = h
+                                    prefs.edit().putString("hobby", h).apply()
+                                    showHobbyPicker = false
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(h, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            if (selectedHobby == h) Text("✓", color = BrandBlue, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    OutlinedTextField(
+                        value = customHobby,
+                        onValueChange = { customHobby = it },
+                        label = { Text(if (appLang == "bn") "অন্য কোনো শখ লিখুন" else "Or type custom hobby") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (customHobby.isNotBlank()) {
+                            selectedHobby = customHobby.trim()
+                            prefs.edit().putString("hobby", selectedHobby).apply()
+                        }
+                        showHobbyPicker = false
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)
+                ) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { showHobbyPicker = false }) { Text("Cancel") } }
+        )
+    }
+
+    if (showEditDialog) {
+        AlertDialog(
+            onDismissRequest = { showEditDialog = false },
+            containerColor = PureWhite,
+            title = { Text(if (appLang == "bn") "প্রোফাইল এডিট করুন" else "Edit Profile", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true)
+                    OutlinedTextField(value = role, onValueChange = { role = it }, label = { Text("Category") }, singleLine = true)
+                    OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text("Note") }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val finalName = name.trim().ifBlank { "Shapla User" }
+                        name = finalName
+                        prefs.edit()
+                            .putString("name", finalName)
+                            .putString("role", role.trim().ifBlank { "Member" })
+                            .putString("note", note)
+                            .apply()
+                        onUserNameUpdated(finalName)
+                        showEditDialog = false
+                    }
+                ) { Text("Save", color = BrandBlue) }
+            },
+            dismissButton = { TextButton(onClick = { showEditDialog = false }) { Text("Cancel") } }
+        )
+    }
+
+    if (showDashboardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDashboardDialog = false },
+            containerColor = PureWhite,
+            title = { Text("Creator Dashboard • $name", fontWeight = FontWeight.Bold, color = BrandBlue) },
+            text = { Text("Followers: 0 • Your Posts: $myPostsCount • Status: Active") },
+            confirmButton = { TextButton(onClick = { showDashboardDialog = false }) { Text("Close", color = BrandBlue) } }
+        )
+    }
+
+    if (showManageDialog) {
+        AlertDialog(
+            onDismissRequest = { showManageDialog = false },
+            containerColor = PureWhite,
+            title = { Text("Manage posts (${posts.size})", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    posts.forEach { p ->
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(p.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), fontSize = 13.sp)
+                            IconButton(onClick = { posts.removeAll { it.id == p.id } }) {
+                                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = DangerRed)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showManageDialog = false }) { Text("Done", color = BrandBlue) } }
+        )
+    }
+}
+
+@Composable
+fun HomeToolbarScreen(
+    appLang: String,
+    selectedTab: String,
+    onTabChange: (String) -> Unit,
+    stories: List<AppStory>,
+    reels: List<AppReel>,
+    posts: List<AppPost>,
+    onOpenPostDialog: () -> Unit,
+    onOpenStoryDialog: () -> Unit,
+    onOpenReelEditor: () -> Unit,
+    onViewStory: (AppStory) -> Unit,
+    onOpenPhotoZoom: (String, String) -> Unit,
+    onToggleFollow: (Int) -> Unit,
+    onHidePost: (Int) -> Unit,
+    onToggleLike: (Int) -> Unit,
+    onOpenComment: (Int) -> Unit,
+    onSharePost: (Int) -> Unit
+) {
+    LazyColumn(modifier = Modifier.fillMaxSize().background(PureWhite)) {
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpenPostDialog() }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ShaplaLotusLogo(size = 40.dp)
+                Spacer(modifier = Modifier.width(10.dp))
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .border(1.dp, BorderGray, RoundedCornerShape(24.dp))
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                ) {
+                    Text(if (appLang == "bn") "মনের কথা লিখুন..." else "What's on your mind?", color = InkBlack, fontSize = 14.sp)
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                IconButton(onClick = onOpenReelEditor) {
+                    Icon(Icons.Default.Star, contentDescription = "Photo/Reel", tint = OnlineGreen)
+                }
+            }
+            HorizontalDivider(color = BorderGray)
+        }
+
+        item {
+            Column {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    listOf("Stories", "Reels").forEach { tab ->
+                        Column(
+                            modifier = Modifier.weight(1f).clickable { onTabChange(tab) }.padding(vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(tab, color = if (selectedTab == tab) BrandBlue else InkMuted, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Box(modifier = Modifier.fillMaxWidth().height(3.dp).background(if (selectedTab == tab) BrandBlue else Color.Transparent))
+                        }
+                    }
+                }
+
+                if (selectedTab == "Stories") {
+                    LazyRow(contentPadding = PaddingValues(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item {
+                            Column(
+                                modifier = Modifier
+                                    .width(108.dp)
+                                    .height(170.dp)
+                                    .border(1.dp, BorderGray, RoundedCornerShape(14.dp))
+                                    .clickable { onOpenStoryDialog() },
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Box(modifier = Modifier.fillMaxWidth().height(106.dp).background(SoftGray), contentAlignment = Alignment.Center) {
+                                    ShaplaLotusLogo(size = 48.dp)
+                                }
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Box(modifier = Modifier.size(28.dp).clip(CircleShape).background(BrandBlue), contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Default.Add, contentDescription = null, tint = PureWhite)
+                                        }
+                                        Text("Create story", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = InkBlack)
+                                    }
+                                }
+                            }
+                        }
+                        items(stories, key = { it.id }) { st ->
+                            Column(
+                                modifier = Modifier
+                                    .width(108.dp)
+                                    .height(170.dp)
+                                    .border(1.dp, BorderGray, RoundedCornerShape(14.dp))
+                                    .clickable { onViewStory(st) }
+                                    .padding(10.dp),
+                                verticalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Box(
+                                    modifier = Modifier.size(30.dp).clip(CircleShape).border(2.dp, BrandBlue, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) { Text(st.author.take(1), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                                Text(st.author, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                            }
+                        }
+                    }
+                } else {
+                    LazyRow(contentPadding = PaddingValues(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(reels, key = { it.id }) { r ->
+                            Column(
+                                modifier = Modifier
+                                    .width(130.dp)
+                                    .height(170.dp)
+                                    .border(1.dp, BorderGray, RoundedCornerShape(14.dp))
+                                    .clickable { onOpenReelEditor() }
+                                    .padding(10.dp),
+                                verticalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("▶ ${r.views}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
+                                Text(r.title, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 3)
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider(thickness = 6.dp, color = SoftGray)
+            }
+        }
+
+        items(posts, key = { it.id }) { post ->
+            val postBmp = remember(post.imagePath) { loadBitmapFromPath(post.imagePath) }
+            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(42.dp)) {
+                        Box(modifier = Modifier.size(42.dp).clip(CircleShape).background(post.avatarColor), contentAlignment = Alignment.Center) {
+                            Text(post.initials, color = PureWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                        if (post.isOnline) {
+                            Box(modifier = Modifier.size(12.dp).align(Alignment.BottomEnd).clip(CircleShape).background(OnlineGreen).border(2.dp, PureWhite, CircleShape))
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(post.author, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = InkBlack)
+                            Text(" · ", color = InkMuted)
+                            Text(
+                                text = if (post.isFollowing) "Following" else "Follow",
+                                color = BrandBlue,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                modifier = Modifier.clickable { onToggleFollow(post.id) }
+                            )
+                        }
+                        Text(
+                            text = if (post.isAiLabeled) "AI content · ${post.timeAgo} · 🌐" else "${post.timeAgo} · 🌐",
+                            fontSize = 12.sp,
+                            color = InkMuted
+                        )
+                    }
+                    IconButton(onClick = { onHidePost(post.id) }) { Icon(Icons.Default.Close, contentDescription = "Hide", tint = InkMuted) }
+                }
+
+                Text(post.caption, fontSize = 15.sp, color = InkBlack, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+
+                if (postBmp != null && post.imagePath != null) {
+                    Image(
+                        bitmap = postBmp.asImageBitmap(),
+                        contentDescription = "Post photo",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(230.dp)
+                            .clickable { onOpenPhotoZoom(post.imagePath, post.caption) }
+                    )
+                } else if (post.mediaSummary != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(170.dp)
+                            .background(SoftGray),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(post.mediaSummary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = InkBlack, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
+                    }
+                }
+
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("👍❤️ ${post.likesCount}", fontSize = 13.sp, color = InkMuted)
+                    Text("${post.comments.size} comments · ${post.sharesCount} shares", fontSize = 13.sp, color = InkMuted)
+                }
+
+                HorizontalDivider(color = BorderGray)
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+                    TextButton(onClick = { onToggleLike(post.id) }) {
+                        Icon(Icons.Default.ThumbUp, contentDescription = "Like", tint = if (post.isLiked) BrandBlue else InkMuted, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (appLang == "bn") "লাইক" else "Like", color = if (post.isLiked) BrandBlue else InkMuted)
+                    }
+                    TextButton(onClick = { onOpenComment(post.id) }) { Text(if (appLang == "bn") "কমেন্ট" else "Comment", color = InkMuted) }
+                    TextButton(onClick = { onSharePost(post.id) }) {
+                        Icon(Icons.Default.Share, contentDescription = "Share", tint = InkMuted, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (appLang == "bn") "শেয়ার" else "Share", color = InkMuted)
+                    }
+                }
+            }
+            HorizontalDivider(thickness = 6.dp, color = SoftGray)
+        }
+    }
+}
+
+@Composable
+fun ReelsListScreen(reels: List<AppReel>, appLang: String, onCreateReel: () -> Unit, onLikeReel: () -> Unit) {
+    LazyColumn(modifier = Modifier.fillMaxSize().background(PureWhite).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Button(
+                onClick = onCreateReel,
+                modifier = Modifier.fillMaxWidth().height(46.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(if (appLang == "bn") "নতুন রিল তৈরি করুন" else "Create Reel (Editor & Settings)", fontWeight = FontWeight.Bold)
+            }
+        }
+        items(reels, key = { it.id }) { r ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, BorderGray, RoundedCornerShape(14.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(r.creator, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("▶ ${r.views} · ${r.visibility}", fontSize = 12.sp, color = InkMuted)
+                }
+                Text(r.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Audio: ${r.audioName} • Topics: ${r.topics}", fontSize = 12.sp, color = BrandBlue)
+                OutlinedButton(onClick = onLikeReel) {
+                    Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(16.dp), tint = DangerRed)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Like Reel")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun NotificationsScreen(alerts: List<AppAlert>, appLang: String, onMarkAllRead: () -> Unit, onClickAlert: (AppAlert) -> Unit) {
+    val newAlerts = alerts.filter { it.section == "New" }
+    val earlierAlerts = alerts.filter { it.section == "Earlier" }
+
+    LazyColumn(modifier = Modifier.fillMaxSize().background(PureWhite)) {
+        item {
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(if (appLang == "bn") "নতুন" else "New", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                TextButton(onClick = onMarkAllRead) { Text(if (appLang == "bn") "সব পড়া হয়েছে" else "Mark all read", color = BrandBlue) }
+            }
+        }
+        items(newAlerts, key = { it.id }) { alert -> AlertRow(alert) { onClickAlert(alert) } }
+        item { Text(if (appLang == "bn") "আগের" else "Earlier", fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) }
+        items(earlierAlerts, key = { it.id }) { alert -> AlertRow(alert) { onClickAlert(alert) } }
+    }
+}
+
+@Composable
+fun AlertRow(alert: AppAlert, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (alert.isUnread) UnreadBlue else PureWhite)
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(modifier = Modifier.size(50.dp).clip(CircleShape).border(1.dp, BorderGray, CircleShape), contentAlignment = Alignment.Center) {
+            Text(
+                text = when (alert.type) {
+                    "reel" -> "▶"
+                    "page" -> "⚑"
+                    else -> "👍"
+                },
+                fontSize = 18.sp
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(alert.actors) }
+                    append(" ${alert.action}")
+                    if (alert.quote.isNotEmpty()) append(" ${alert.quote}")
+                },
+                fontSize = 14.sp
+            )
+            Text(alert.timeAgo, fontSize = 12.sp, color = InkMuted)
+        }
+        Icon(Icons.Default.MoreVert, contentDescription = null, tint = InkMuted)
+    }
+}
+
+@Composable
+fun MessengerInboxScreen(
+    threads: List<AppChatThread>,
+    searchQuery: String,
+    onSearchChange: (String) -> Unit,
+    onAddStory: () -> Unit,
+    onOpenThread: (AppChatThread) -> Unit
+) {
+    LazyColumn(modifier = Modifier.fillMaxSize().background(PureWhite)) {
+        item {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = onSearchChange,
+                placeholder = { Text("Search friends or messages...") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = InkMuted) },
+                singleLine = true,
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
+            )
+        }
+        item {
+            LazyRow(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                item {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(66.dp).clickable { onAddStory() }) {
+                        Text("Your note", fontSize = 10.sp, color = InkMuted)
+                        Box(modifier = Modifier.size(54.dp).clip(CircleShape).border(1.dp, BorderGray, CircleShape), contentAlignment = Alignment.Center) {
+                            Text("+", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text("Add story", fontSize = 11.sp, color = InkMuted)
+                    }
+                }
+                items(threads, key = { "ring_${it.id}" }) { f ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(66.dp).clickable { onOpenThread(f) }) {
+                        Text(f.noteBubble ?: if (f.isOnline) "Active" else "Note", fontSize = 10.sp, color = InkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Box(modifier = Modifier.size(54.dp)) {
+                            Box(
+                                modifier = Modifier.size(54.dp).clip(CircleShape).border(2.dp, BrandBlue, CircleShape).padding(3.dp).clip(CircleShape).background(f.avatarColor),
+                                contentAlignment = Alignment.Center
+                            ) { Text(f.initials, color = PureWhite, fontWeight = FontWeight.Bold) }
+                            if (f.isOnline) {
+                                Box(modifier = Modifier.size(13.dp).align(Alignment.BottomEnd).clip(CircleShape).background(OnlineGreen).border(2.dp, PureWhite, CircleShape))
+                            }
+                        }
+                        Text(f.name, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            HorizontalDivider(color = BorderGray)
+        }
+        items(threads, key = { it.id }) { thread ->
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { onOpenThread(thread) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.size(52.dp)) {
+                    Box(modifier = Modifier.size(52.dp).clip(CircleShape).background(thread.avatarColor), contentAlignment = Alignment.Center) {
+                        Text(thread.initials, color = PureWhite, fontWeight = FontWeight.Bold)
+                    }
+                    if (thread.isOnline) {
+                        Box(modifier = Modifier.size(13.dp).align(Alignment.BottomEnd).clip(CircleShape).background(OnlineGreen).border(2.dp, PureWhite, CircleShape))
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(thread.name, fontWeight = if (thread.unreadCount > 0) FontWeight.Bold else FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1)
+                    Text(thread.lastPreview, fontSize = 13.sp, color = InkMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(thread.timeOrDay, fontSize = 12.sp, color = if (thread.unreadCount > 0) BrandBlue else InkMuted)
+                    if (thread.unreadCount > 0) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(BrandBlue))
+                    }
+                }
+            }
+            HorizontalDivider(color = BorderGray)
+        }
+    }
+}
+
+@Composable
+fun ReelEditorToolbarScreen(
+    audioName: String,
+    effectName: String,
+    overlayText: String,
+    stickerText: String,
+    onAudioChange: (String) -> Unit,
+    onEffectChange: (String) -> Unit,
+    onOverlayTextChange: (String) -> Unit,
+    onStickerChange: (String) -> Unit,
+    onBack: () -> Unit,
+    onNext: () -> Unit
+) {
+    var activeTool by remember { mutableStateOf<String?>(null) }
+
+    Scaffold(
+        containerColor = PureWhite,
+        topBar = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = InkBlack)
+                }
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = SoftGray,
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { activeTool = "Audio" }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = InkBlack)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text("Add audio", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = InkBlack)
+                            Text(audioName, fontSize = 11.sp, color = InkMuted)
+                        }
+                    }
+                }
+                IconButton(onClick = { activeTool = "Edit" }) {
+                    Icon(Icons.Default.MoreVert, contentDescription = "Options", tint = InkBlack)
+                }
+            }
+        },
+        bottomBar = {
+            Column(modifier = Modifier.fillMaxWidth().background(PureWhite).navigationBarsPadding()) {
+                HorizontalDivider(color = BorderGray)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf("Audio", "Edit", "Effects", "Text", "Stickers").forEach { tool ->
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.clickable { activeTool = tool }.padding(horizontal = 4.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(SoftGray),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(tool.take(2), fontWeight = FontWeight.Bold, fontSize = 12.sp, color = InkBlack)
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(tool, fontSize = 11.sp, color = InkBlack)
+                        }
+                    }
+
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        IconButton(
+                            onClick = onNext,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(BrandBlue)
+                        ) {
+                            Icon(Icons.Default.ArrowForward, contentDescription = "Next", tint = PureWhite)
+                        }
+                        Text("Next", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = BrandBlue)
+                    }
+                }
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(PureWhite)
+                .padding(innerPadding)
+                .padding(16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .border(1.dp, BorderGray, RoundedCornerShape(18.dp))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("Reel Preview Canvas • Effect: $effectName", fontSize = 12.sp, color = InkMuted)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (overlayText.isNotBlank()) {
+                        Text(overlayText, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = InkBlack, textAlign = TextAlign.Center)
+                    } else {
+                        Text("নিচের Audio, Edit, Effects, Text, Stickers টুলবার দিয়ে সাজান", fontSize = 14.sp, color = InkMuted, textAlign = TextAlign.Center)
+                    }
+                    if (stickerText.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(stickerText, fontSize = 18.sp)
+                    }
+                }
+                Text("Audio: $audioName", fontSize = 12.sp, color = BrandBlue)
+            }
+        }
+    }
+
+    if (activeTool != null) {
+        val tool = activeTool!!
+        AlertDialog(
+            onDismissRequest = { activeTool = null },
+            containerColor = PureWhite,
+            title = { Text("$tool Tool", fontWeight = FontWeight.Bold) },
+            text = {
+                when (tool) {
+                    "Audio" -> OutlinedTextField(value = audioName, onValueChange = onAudioChange, label = { Text("Audio Track") })
+                    "Effects" -> OutlinedTextField(value = effectName, onValueChange = onEffectChange, label = { Text("Effect / Filter") })
+                    "Text" -> OutlinedTextField(value = overlayText, onValueChange = onOverlayTextChange, label = { Text("Text on Reel") })
+                    "Stickers" -> OutlinedTextField(value = stickerText, onValueChange = onStickerChange, label = { Text("Sticker / Emoji") })
+                    else -> Text("Trim, Speed এবং Clip Edit টুল সক্রিয়।")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { activeTool = null }) { Text("Done", color = BrandBlue) }
+            }
+        )
+    }
+}
+
+@Composable
+fun ReelSettingsToolbarScreen(
+    audioName: String,
+    overlayText: String,
+    initialVisibility: String = "Public",
+    onBack: () -> Unit,
+    onSaveDraft: () -> Unit,
+    onShareNow: (String, Boolean, String, String, Boolean) -> Unit
+) {
+    var description by remember { mutableStateOf(overlayText) }
+    var addAiLabel by remember { mutableStateOf(false) }
+    var boostReel by remember { mutableStateOf(false) }
+    var shareToStory by remember { mutableStateOf(true) }
+    var closedCaptions by remember { mutableStateOf("On · Require Review") }
+    var visibility by remember { mutableStateOf(initialVisibility) }
+    var scheduleOption by remember { mutableStateOf("Post now") }
+    var location by remember { mutableStateOf("") }
+    var playlist by remember { mutableStateOf("") }
+    var topics by remember { mutableStateOf("") }
+    var affiliateLink by remember { mutableStateOf("") }
+    var collaborators by remember { mutableStateOf("0 of 5 invited") }
+    var activeSettingDialog by remember { mutableStateOf<String?>(null) }
+
+    Scaffold(
+        containerColor = PureWhite,
+        topBar = {
+            Surface(color = PureWhite, modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = InkBlack)
+                        }
+                        Text(
+                            text = "Reel Settings",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 19.sp,
+                            color = InkBlack,
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.width(48.dp))
+                    }
+                    HorizontalDivider(color = BorderGray)
+                }
+            }
+        },
+        bottomBar = {
+            Surface(color = PureWhite, modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+                Column {
+                    HorizontalDivider(color = BorderGray)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onSaveDraft,
+                            modifier = Modifier.height(46.dp),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Draft", color = InkBlack, fontWeight = FontWeight.Bold)
+                        }
+                        Button(
+                            onClick = { onShareNow(description, addAiLabel, visibility, topics.ifBlank { "General" }, shareToStory) },
+                            modifier = Modifier.weight(1f).height(46.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)
+                        ) {
+                            Text("Share now", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        }
+                    }
+                }
+            }
+        }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(PureWhite)
+                .padding(innerPadding)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(84.dp)
+                            .height(116.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .border(1.dp, BorderGray, RoundedCornerShape(10.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Reel\nPreview", fontSize = 11.sp, textAlign = TextAlign.Center, color = InkMuted)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        OutlinedTextField(
+                            value = description,
+                            onValueChange = { description = it },
+                            placeholder = { Text("Describe your reel. You can also add hashtags here.", fontSize = 13.sp) },
+                            modifier = Modifier.fillMaxWidth().height(92.dp)
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        AssistChip(
+                            onClick = { activeSettingDialog = "Tips" },
+                            label = { Text("Tips", fontSize = 12.sp) }
+                        )
+                    }
+                }
+                HorizontalDivider(color = BorderGray)
+            }
+
+            item { ReelSettingNavigationRow("Share to groups", "Select groups to reach more viewers") { activeSettingDialog = "Share to groups" } }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Add AI label", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = InkBlack)
+                        Text("This label is required for realistic content that's created or edited with AI.", fontSize = 12.sp, color = InkMuted)
+                    }
+                    Switch(checked = addAiLabel, onCheckedChange = { addAiLabel = it })
+                }
+                HorizontalDivider(color = BorderGray)
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Boost reel", fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = InkBlack, modifier = Modifier.weight(1f))
+                    Switch(checked = boostReel, onCheckedChange = { boostReel = it })
+                }
+                HorizontalDivider(color = BorderGray)
+            }
+
+            item { ReelSettingNavigationRow("Add to playlist", playlist.ifBlank { "Select playlist" }) { activeSettingDialog = "Playlist" } }
+            item { ReelSettingNavigationRow("Location", location.ifBlank { "Choose location" }) { activeSettingDialog = "Location" } }
+            item { ReelSettingNavigationRow("Translate your voice with Meta AI", "Reach viewers in more languages.") { activeSettingDialog = "Translate Voice" } }
+            item { ReelSettingNavigationRow("Tag people", "This also includes Pages.") { activeSettingDialog = "Tag people" } }
+            item {
+                ReelSettingNavigationRow("Share to your story", if (shareToStory) "Story privacy is set to Public." else "Off") {
+                    shareToStory = !shareToStory
+                }
+            }
+            item {
+                ReelSettingNavigationRow(
+                    "Add affiliate link",
+                    if (affiliateLink.isBlank()) "Include a link to an affiliate product in your reel, and you could earn commissions." else affiliateLink
+                ) { activeSettingDialog = "Affiliate link" }
+            }
+            item { ReelSettingNavigationRow("Add a link + more features", "Try Meta One", isLocked = true) { activeSettingDialog = "Add a link" } }
+            item { ReelSettingNavigationRow("A/B tests", "Test different captions or thumbnails") { activeSettingDialog = "A/B tests" } }
+            item { ReelSettingNavigationRow("Brand partnerships", "Tag a brand partner and manage ad permissions.") { activeSettingDialog = "Brand partnerships" } }
+            item { ReelSettingNavigationRow("Monetization", "Your profile can earn.") { activeSettingDialog = "Monetization" } }
+            item { ReelSettingNavigationRow("Who can see this?", visibility) { visibility = if (visibility == "Public") "Friends" else "Public" } }
+            item { ReelSettingNavigationRow("Scheduling options", scheduleOption) { scheduleOption = if (scheduleOption == "Post now") "Schedule for later" else "Post now" } }
+            item { ReelSettingNavigationRow("Closed captions", closedCaptions) { closedCaptions = if (closedCaptions.startsWith("On")) "Off" else "On · Require Review" } }
+            item { ReelSettingNavigationRow("Invite collaborator", "Share credit for your reel with up to 5 collaborators ($collaborators).") { activeSettingDialog = "Invite collaborator" } }
+            item { ReelSettingNavigationRow("Add topics", topics.ifBlank { "Add topics" }) { activeSettingDialog = "Add topics" } }
+        }
+    }
+
+    if (activeSettingDialog != null) {
+        val key = activeSettingDialog!!
+        AlertDialog(
+            onDismissRequest = { activeSettingDialog = null },
+            containerColor = PureWhite,
+            title = { Text(key, fontWeight = FontWeight.Bold) },
+            text = {
+                when (key) {
+                    "Location" -> OutlinedTextField(value = location, onValueChange = { location = it }, label = { Text("Location") })
+                    "Playlist" -> OutlinedTextField(value = playlist, onValueChange = { playlist = it }, label = { Text("Playlist Name") })
+                    "Affiliate link" -> OutlinedTextField(value = affiliateLink, onValueChange = { affiliateLink = it }, label = { Text("Product URL") })
+                    "Add topics" -> OutlinedTextField(value = topics, onValueChange = { topics = it }, label = { Text("Topics") })
+                    "Invite collaborator" -> OutlinedTextField(value = collaborators, onValueChange = { collaborators = it }, label = { Text("Collaborators (up to 5)") })
+                    else -> Text("$key সেটিংস সক্রিয় রয়েছে। Audio: $audioName")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { activeSettingDialog = null }) { Text("Save", color = BrandBlue) }
+            }
+        )
+    }
+}
+
+@Composable
+fun ReelSettingNavigationRow(
+    title: String,
+    subtitle: String,
+    isLocked: Boolean = false,
+    onClick: () -> Unit
+) {
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onClick() }
+                .padding(horizontal = 16.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = InkBlack)
+                if (subtitle.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(subtitle, fontSize = 12.sp, color = if (subtitle.contains("Meta One")) BrandBlue else InkMuted)
+                }
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                imageVector = if (isLocked) Icons.Default.Lock else Icons.Default.KeyboardArrowRight,
+                contentDescription = null,
+                tint = InkMuted
+            )
+        }
+        HorizontalDivider(color = BorderGray)
+    }
+}
+
+@Composable
+fun LoginScreen(
+    appLang: String,
+    onToggleLang: () -> Unit,
+    onLoginSuccess: (String) -> Unit
+) {
+    var fullName by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var otp by remember { mutableStateOf("") }
+    var otpStep by remember { mutableStateOf(false) }
+    var helper by remember { mutableStateOf("") }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = PureWhite) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            ShaplaLotusLogo(size = 88.dp)
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(if (appLang == "bn") "শাপলা" else "Shapla", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, color = BrandBlue)
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = if (otpStep) "OTP (Demo: 123456)" else if (appLang == "bn") "কাজ, সেবা, সব একসাথে।" else "Connect, share, everything in one place.",
+                fontSize = 15.sp,
+                color = InkMuted
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            TextButton(onClick = onToggleLang) {
+                Text(if (appLang == "bn") "Switch to English" else "বাংলায় পরিবর্তন করুন", color = BrandBlue)
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+
+            if (!otpStep) {
+                OutlinedTextField(
+                    value = fullName,
+                    onValueChange = { fullName = it; helper = "" },
+                    label = { Text(if (appLang == "bn") "আপনার নাম" else "Your Name") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it.filter { ch -> ch.isDigit() }.take(10); helper = "" },
+                    label = { Text(if (appLang == "bn") "মোবাইল নম্বর" else "Mobile Number") },
+                    prefix = { Text("+880 ") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = {
+                        when {
+                            fullName.trim().isEmpty() -> {
+                                helper = if (appLang == "bn") "অনুগ্রহ করে আপনার নাম লিখুন।" else "Please enter your name."
+                            }
+                            phone.length == 10 && phone.startsWith("1") -> {
+                                otpStep = true
+                                helper = "Demo OTP: 123456"
+                            }
+                            else -> {
+                                helper = if (appLang == "bn") "সঠিক ১০ সংখ্যার নম্বর দিন।" else "Enter a valid 10-digit number."
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)
+                ) { Text(if (appLang == "bn") "OTP-এর জন্য এগিয়ে যান" else "Continue to OTP") }
+            } else {
+                OutlinedTextField(
+                    value = otp,
+                    onValueChange = { otp = it.filter { ch -> ch.isDigit() }.take(6); helper = "" },
+                    label = { Text("6-digit OTP") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = {
+                        if (otp == "123456" || otp.length == 6) onLoginSuccess(fullName.trim())
+                        else helper = "Enter valid OTP (123456)"
+                    },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)
+                ) { Text(if (appLang == "bn") "যাচাই করুন" else "Verify") }
+            }
+            if (helper.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(helper, fontSize = 13.sp, color = BrandBlue)
+            }
+        }
+    }
+}
