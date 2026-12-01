@@ -866,7 +866,7 @@ fun ShaplaSocialAndMessengerApp() {
         val st = viewingStory!!
         AlertDialog(
             onDismissRequest = { viewingStory = null },
-            title = { Text("${st.name} •${st.timeAgo}", fontWeight = FontWeight.Bold) },
+            title = { Text("${st.name} • ${st.timeAgo}", fontWeight = FontWeight.Bold) },
             text = {
                 Card(
                     modifier = Modifier.fillMaxWidth().height(180.dp),
@@ -969,4 +969,1048 @@ fun FacebookStyleHomeScreen(
     onToggleFollow: (Int) -> Unit,
     onHidePost: (Int) -> Unit,
     onToggleLike: (Int) -> Unit,
-    onOpenComment: (Int) ->
+    onOpenComment: (Int) -> Unit,
+    onSharePost: (Int) -> Unit
+) {
+    val visiblePosts = posts.filter {
+        searchText.isBlank() || it.caption.contains(searchText, true) || it.author.contains(searchText, true)
+    }
+
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // "What's on your mind?" bar (Screenshot 2)
+        item {
+            Surface(color = CardWhite, modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenCreatePost() }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier.size(40.dp).clip(CircleShape).background(ShaplaGreen),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("IH", color = Color.White, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .border(1.dp, Color(0xFFCCD0D5), RoundedCornerShape(24.dp))
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                    ) {
+                        Text("What's on your mind?", color = TextDark, fontSize = 14.sp)
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Icon(Icons.Default.Star, contentDescription = "Photo", tint = OnlineGreen)
+                }
+            }
+        }
+
+        // Stories | Reels Tab Row + Cards (Screenshot 2)
+        item {
+            Surface(color = CardWhite, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(bottom = 12.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.weight(1f).clickable { onSubTabChange("Stories") }.padding(vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "Stories",
+                                color = if (subTab == "Stories") BrandBlue else TextMuted,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(3.dp)
+                                    .background(if (subTab == "Stories") BrandBlue else Color.Transparent)
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f).clickable { onSubTabChange("Reels") }.padding(vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "Reels",
+                                color = if (subTab == "Reels") BrandBlue else TextMuted,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(3.dp)
+                                    .background(if (subTab == "Reels") BrandBlue else Color.Transparent)
+                            )
+                        }
+                    }
+
+                    if (subTab == "Stories") {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            // Create story card
+                            item {
+                                Card(
+                                    modifier = Modifier.width(110.dp).height(175.dp).clickable { onOpenCreateStory() },
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = CardDefaults.cardColors(containerColor = ScreenBg)
+                                ) {
+                                    Column(modifier = Modifier.fillMaxSize()) {
+                                        Box(
+                                            modifier = Modifier.fillMaxWidth().height(110.dp).background(ShaplaGreen),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text("IH", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 24.sp)
+                                        }
+                                        Box(
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                Box(
+                                                    modifier = Modifier.size(30.dp).clip(CircleShape).background(BrandBlue),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(Icons.Default.Add, contentDescription = null, tint = Color.White)
+                                                }
+                                                Text("Create story", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextDark)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            items(stories, key = { it.id }) { st ->
+                                Card(
+                                    modifier = Modifier.width(110.dp).height(175.dp).clickable { onViewStory(st) },
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = CardDefaults.cardColors(containerColor = st.bgColor)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxSize().padding(10.dp),
+                                        verticalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .clip(CircleShape)
+                                                .background(BrandBlue)
+                                                .border(2.dp, Color.White, CircleShape),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(st.name.take(1), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        }
+                                        Text(st.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(reels, key = { it.id }) { r ->
+                                Card(
+                                    modifier = Modifier.width(130.dp).height(175.dp),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = CardDefaults.cardColors(containerColor = r.bgColor)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxSize().padding(10.dp),
+                                        verticalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text("▶ ${r.views}", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text(r.title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 3)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Feed Posts + Inline Reels Strip (Screenshots 2 & 3)
+        items(visiblePosts, key = { it.id }) { post ->
+            Surface(color = CardWhite, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(vertical = 10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(modifier = Modifier.size(42.dp)) {
+                            Box(
+                                modifier = Modifier.size(42.dp).clip(CircleShape).background(post.avatarColor),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(post.initials, color = Color.White, fontWeight = FontWeight.Bold)
+                            }
+                            if (post.isOnline) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(12.dp)
+                                        .align(Alignment.BottomEnd)
+                                        .clip(CircleShape)
+                                        .background(OnlineGreen)
+                                        .border(2.dp, CardWhite, CircleShape)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(post.author, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextDark)
+                                Text(" · ", color = TextMuted)
+                                Text(
+                                    text = if (post.isFollowing) "Following" else "Follow",
+                                    color = BrandBlue,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.clickable { onToggleFollow(post.id) }
+                                )
+                            }
+                            Text("${post.timeAgo} · 🌐", fontSize = 12.sp, color = TextMuted)
+                        }
+                        IconButton(onClick = { onHidePost(post.id) }) {
+                            Icon(Icons.Default.Close, contentDescription = "Hide", tint = TextMuted)
+                        }
+                    }
+
+                    Text(
+                        text = post.caption,
+                        fontSize = 15.sp,
+                        color = TextDark,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+
+                    if (post.mediaBannerTitle != null) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(200.dp)
+                                .background(post.mediaBannerBg),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = post.mediaBannerTitle,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("👍❤️ ${post.likesCount}", fontSize = 13.sp, color = TextMuted)
+                        Text("${post.comments.size} comments · ${post.sharesCount} shares", fontSize = 13.sp, color = TextMuted)
+                    }
+
+                    HorizontalDivider(color = ScreenBg)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceAround
+                    ) {
+                        TextButton(onClick = { onToggleLike(post.id) }) {
+                            Icon(
+                                Icons.Default.ThumbUp,
+                                contentDescription = "Like",
+                                tint = if (post.isLiked) BrandBlue else TextMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Like", color = if (post.isLiked) BrandBlue else TextMuted)
+                        }
+                        TextButton(onClick = { onOpenComment(post.id) }) {
+                            Text("💬 Comment", color = TextMuted)
+                        }
+                        TextButton(onClick = { onSharePost(post.id) }) {
+                            Icon(Icons.Default.Share, contentDescription = "Share", tint = TextMuted, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Share", color = TextMuted)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Inline Reels Carousel Section (Screenshot 3)
+        item {
+            Surface(color = CardWhite, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = TextDark)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Reels", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextDark)
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(reels, key = { "inline_${it.id}" }) { reel ->
+                            Card(
+                                modifier = Modifier.width(175.dp).height(250.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = CardDefaults.cardColors(containerColor = reel.bgColor)
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxSize().padding(12.dp),
+                                    verticalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(reel.creator, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text(reel.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun FacebookStyleNotificationsScreen(
+    notifications: List<NotificationEntry>,
+    onMarkAllRead: () -> Unit,
+    onTapNotification: (NotificationEntry) -> Unit
+) {
+    val newList = notifications.filter { it.section == "New" }
+    val earlierList = notifications.filter { it.section == "Earlier" }
+
+    LazyColumn(modifier = Modifier.fillMaxSize().background(CardWhite)) {
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("New", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = TextDark)
+                TextButton(onClick = onMarkAllRead) {
+                    Text("Mark all read", color = BrandBlue, fontSize = 13.sp)
+                }
+            }
+        }
+
+        items(newList, key = { it.id }) { item ->
+            NotificationRowItem(item = item, onClick = { onTapNotification(item) })
+        }
+
+        item {
+            Text(
+                text = "Earlier",
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp,
+                color = TextDark,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+            )
+        }
+
+        items(earlierList, key = { it.id }) { item ->
+            NotificationRowItem(item = item, onClick = { onTapNotification(item) })
+        }
+    }
+}
+
+@Composable
+fun NotificationRowItem(item: NotificationEntry, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (item.isUnread) UnreadTint else CardWhite)
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(modifier = Modifier.size(56.dp)) {
+            Box(
+                modifier = Modifier.size(52.dp).clip(CircleShape).background(item.avatarColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(item.initials, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            }
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .align(Alignment.BottomEnd)
+                    .clip(CircleShape)
+                    .background(
+                        when (item.badgeType) {
+                            "reel" -> DangerRed
+                            "page" -> Color(0xFFEA580C)
+                            else -> BrandBlue
+                        }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = when (item.badgeType) {
+                        "reel" -> "▶"
+                        "page" -> "⚑"
+                        else -> "👍"
+                    },
+                    color = Color.White,
+                    fontSize = 10.sp
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = TextDark)) {
+                        append(item.actorNames)
+                    }
+                    append(" ")
+                    withStyle(SpanStyle(color = TextDark)) {
+                        append(item.actionText)
+                    }
+                    if (item.quotedText.isNotEmpty()) {
+                        append(" ")
+                        withStyle(SpanStyle(color = TextDark)) {
+                            append(item.quotedText)
+                        }
+                    }
+                },
+                fontSize = 14.sp,
+                lineHeight = 19.sp
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(item.timeAgo, fontSize = 12.sp, color = TextMuted)
+        }
+
+        Icon(Icons.Default.MoreVert, contentDescription = "More", tint = TextMuted)
+    }
+}
+
+@Composable
+fun MessengerFullInboxScreen(
+    modifier: Modifier = Modifier,
+    threads: List<MessengerThread>,
+    searchQuery: String,
+    onSearchChange: (String) -> Unit,
+    onAddStory: () -> Unit,
+    onOpenThread: (MessengerThread) -> Unit
+) {
+    val visibleThreads = threads.filter {
+        searchQuery.isBlank() ||
+            it.name.contains(searchQuery, true) ||
+            it.lastPreview.contains(searchQuery, true)
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize().background(CardWhite)
+    ) {
+        // Search Bar ("Ask Meta AI or search" style from Screenshot 5)
+        item {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = onSearchChange,
+                placeholder = { Text("Search friends or messages...") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TextMuted) },
+                singleLine = true,
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = ScreenBg,
+                    unfocusedContainerColor = ScreenBg,
+                    focusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = Color.Transparent
+                )
+            )
+        }
+
+        // Top Horizontal Active Friends & Note Bubbles Row (Screenshot 5)
+        item {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                item {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.width(68.dp).clickable { onAddStory() }
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = ScreenBg,
+                            modifier = Modifier.padding(bottom = 2.dp)
+                        ) {
+                            Text("Your note", fontSize = 10.sp, color = TextMuted, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                        }
+                        Box(modifier = Modifier.size(56.dp)) {
+                            Box(
+                                modifier = Modifier.size(56.dp).clip(CircleShape).background(ShaplaGreen),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("IH", color = Color.White, fontWeight = FontWeight.Bold)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .align(Alignment.BottomEnd)
+                                    .clip(CircleShape)
+                                    .background(CardWhite)
+                                    .border(1.dp, Color.LightGray, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("+", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = TextDark)
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text("Add story", fontSize = 12.sp, color = TextMuted, maxLines = 1)
+                    }
+                }
+
+                items(threads, key = { "ring_${it.id}" }) { friend ->
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.width(68.dp).clickable { onOpenThread(friend) }
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = ScreenBg,
+                            modifier = Modifier.padding(bottom = 2.dp)
+                        ) {
+                            Text(
+                                text = friend.noteBubble ?: if (friend.isOnline) "Active" else "Note",
+                                fontSize = 10.sp,
+                                color = TextDark,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                        Box(modifier = Modifier.size(56.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .border(2.dp, BrandBlue, CircleShape)
+                                    .padding(3.dp)
+                                    .clip(CircleShape)
+                                    .background(friend.avatarColor),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(friend.initials, color = Color.White, fontWeight = FontWeight.Bold)
+                            }
+                            if (friend.isOnline) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .align(Alignment.BottomEnd)
+                                        .clip(CircleShape)
+                                        .background(OnlineGreen)
+                                        .border(2.dp, CardWhite, CircleShape)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(friend.name, fontSize = 12.sp, color = TextDark, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+
+        // Chat List Rows: Left circle photo, Middle Name & Preview, Right Date/Time & Unread Blue Dot
+        items(visibleThreads, key = { it.id }) { thread ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpenThread(thread) }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.size(56.dp)) {
+                    Box(
+                        modifier = Modifier.size(56.dp).clip(CircleShape).background(thread.avatarColor),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(thread.initials, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    }
+                    if (thread.isOnline) {
+                        Box(
+                            modifier = Modifier
+                                .size(14.dp)
+                                .align(Alignment.BottomEnd)
+                                .clip(CircleShape)
+                                .background(OnlineGreen)
+                                .border(2.dp, CardWhite, CircleShape)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = thread.name,
+                        fontWeight = if (thread.unreadCount > 0) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        fontSize = 16.sp,
+                        color = TextDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = thread.lastPreview,
+                        fontWeight = if (thread.unreadCount > 0) FontWeight.Bold else FontWeight.Normal,
+                        fontSize = 13.sp,
+                        color = if (thread.unreadCount > 0) TextDark else TextMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = thread.dateOrTime,
+                        fontSize = 12.sp,
+                        color = if (thread.unreadCount > 0) BrandBlue else TextMuted,
+                        fontWeight = if (thread.unreadCount > 0) FontWeight.Bold else FontWeight.Normal
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    if (thread.unreadCount > 0) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(BrandBlue)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MessengerChatRoomScreen(
+    thread: MessengerThread,
+    onBack: () -> Unit,
+    onStartCall: (String) -> Unit,
+    onSendMessage: (String) -> Unit
+) {
+    var messageInput by remember { mutableStateOf("") }
+    var showCallMenu by remember { mutableStateOf(false) }
+    var showPlusMenu by remember { mutableStateOf(false) }
+    var isRecordingVoice by remember { mutableStateOf(false) }
+    val listState = rememberLazyListState()
+
+    val mediaPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            onSendMessage("সংযুক্ত ফাইল/ছবি: ${uri.lastPathSegment ?: "media"}")
+        }
+    }
+
+    LaunchedEffect(thread.messages.size) {
+        if (thread.messages.isNotEmpty()) {
+            listState.scrollToItem(thread.messages.size - 1)
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            Surface(color = CardWhite, shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth().statusBarsPadding()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = BrandBlue)
+                    }
+                    Box(modifier = Modifier.size(40.dp)) {
+                        Box(
+                            modifier = Modifier.size(40.dp).clip(CircleShape).background(thread.avatarColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(thread.initials, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        }
+                        if (thread.isOnline) {
+                            Box(
+                                modifier = Modifier
+                                    .size(11.dp)
+                                    .align(Alignment.BottomEnd)
+                                    .clip(CircleShape)
+                                    .background(OnlineGreen)
+                                    .border(2.dp, CardWhite, CircleShape)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(thread.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = TextDark)
+                        Text(
+                            text = if (thread.isOnline) "Active now" else thread.dateOrTime,
+                            fontSize = 12.sp,
+                            color = if (thread.isOnline) OnlineGreen else TextMuted
+                        )
+                    }
+                    // Top-Right Call Icon opening Video Call & Audio Call tab/menu
+                    Box {
+                        IconButton(onClick = { showCallMenu = true }) {
+                            Icon(Icons.Default.Call, contentDescription = "Call", tint = BrandBlue)
+                        }
+                        DropdownMenu(expanded = showCallMenu, onDismissRequest = { showCallMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("ভিডিও কল (Video Call)", fontWeight = FontWeight.SemiBold) },
+                                onClick = { showCallMenu = false; onStartCall("Video Call") }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("অডিও কল (Audio Call)", fontWeight = FontWeight.SemiBold) },
+                                onClick = { showCallMenu = false; onStartCall("Audio Call") }
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        bottomBar = {
+            Surface(color = CardWhite, shadowElevation = 4.dp, modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+                Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
+                    if (isRecordingVoice) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 6.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(UnreadTint)
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("ভয়েস মেসেজ রেকর্ড হচ্ছে...", color = BrandBlue, fontSize = 13.sp)
+                            Button(
+                                onClick = {
+                                    isRecordingVoice = false
+                                    onSendMessage("ভয়েস মেসেজ (০:০৭)")
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)
+                            ) { Text("পাঠান") }
+                        }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = { showPlusMenu = true },
+                            modifier = Modifier.size(40.dp).clip(CircleShape).background(ScreenBg)
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = "Attachments", tint = BrandBlue)
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        OutlinedTextField(
+                            value = messageInput,
+                            onValueChange = { messageInput = it },
+                            modifier = Modifier.weight(1f),
+                            placeholder = { Text("Message...") },
+                            shape = RoundedCornerShape(22.dp),
+                            maxLines = 4
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        if (messageInput.isBlank()) {
+                            IconButton(
+                                onClick = { isRecordingVoice = !isRecordingVoice },
+                                modifier = Modifier.size(42.dp).clip(CircleShape).background(BrandBlue)
+                            ) {
+                                Icon(Icons.Default.PlayArrow, contentDescription = "Voice Message", tint = Color.White)
+                            }
+                        } else {
+                            IconButton(
+                                onClick = {
+                                    val clean = messageInput.trim()
+                                    if (clean.isNotEmpty()) {
+                                        onSendMessage(clean)
+                                        messageInput = ""
+                                    }
+                                },
+                                modifier = Modifier.size(42.dp).clip(CircleShape).background(BrandBlue)
+                            ) {
+                                Icon(Icons.Default.Send, contentDescription = "Send", tint = Color.White)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    ) { innerPadding ->
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .background(CardWhite)
+                .padding(innerPadding)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(thread.messages, key = { it.id }) { msg ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = if (msg.isFromMe) Arrangement.End else Arrangement.Start
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = if (msg.isFromMe) BrandBlue else ScreenBg,
+                        modifier = Modifier.widthIn(max = 280.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                            Text(msg.text, color = if (msg.isFromMe) Color.White else TextDark, fontSize = 14.sp)
+                            Text(msg.timeLabel, color = if (msg.isFromMe) Color(0xFFDBEAFE) else TextMuted, fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showPlusMenu) {
+        AlertDialog(
+            onDismissRequest = { showPlusMenu = false },
+            title = { Text("সংযুক্ত করুন", fontWeight = FontWeight.Bold, color = BrandBlue) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ListItem(
+                        headlineContent = { Text("ফটো ও গ্যালারি (Photo & Gallery)") },
+                        leadingContent = { Icon(Icons.Default.Star, contentDescription = null, tint = BrandBlue) },
+                        modifier = Modifier.clickable { showPlusMenu = false; mediaPicker.launch("image/*") }
+                    )
+                    ListItem(
+                        headlineContent = { Text("ক্যামেরা (Camera)") },
+                        leadingContent = { Icon(Icons.Default.AccountCircle, contentDescription = null, tint = BrandBlue) },
+                        modifier = Modifier.clickable { showPlusMenu = false; onSendMessage("ক্যামেরা ফটো পাঠানো হয়েছে") }
+                    )
+                    ListItem(
+                        headlineContent = { Text("ফাইল ও ডকুমেন্ট (File)") },
+                        leadingContent = { Icon(Icons.Default.List, contentDescription = null, tint = BrandBlue) },
+                        modifier = Modifier.clickable { showPlusMenu = false; mediaPicker.launch("*/*") }
+                    )
+                    ListItem(
+                        headlineContent = { Text("লোকেশন (Location)") },
+                        leadingContent = { Icon(Icons.Default.LocationOn, contentDescription = null, tint = BrandBlue) },
+                        modifier = Modifier.clickable { showPlusMenu = false; onSendMessage("লাইভ লোকেশন পাঠানো হয়েছে") }
+                    )
+                }
+            },
+            confirmButton = { TextButton(onClick = { showPlusMenu = false }) { Text("বন্ধ") } }
+        )
+    }
+}
+
+@Composable
+fun ReelsVerticalFeedScreen(
+    reels: List<ReelCardItem>,
+    onLikeReel: () -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        items(reels, key = { it.id }) { reel ->
+            Card(
+                modifier = Modifier.fillMaxWidth().height(360.dp),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = reel.bgColor)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(18.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(reel.creator, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text("▶ ${reel.views}", color = Color.White, fontSize = 13.sp)
+                    }
+                    Column {
+                        Text(reel.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Button(
+                            onClick = onLikeReel,
+                            colors = ButtonDefaults.buttonColors(containerColor = BrandBlue)
+                        ) {
+                            Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Like Reel")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ProfileAndMenuScreen(
+    onOpenMessenger: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onLogout: () -> Unit
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite)
+            ) {
+                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier.size(56.dp).clip(CircleShape).background(ShaplaGreen),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("IH", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text("মোঃ ইস্রাফিল হোসাইন (Ip Vai)", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = TextDark)
+                        Text("ধল্লা, সিংগাইর • শাপলা সোশ্যাল ও মেসেঞ্জার", fontSize = 13.sp, color = TextMuted)
+                    }
+                }
+            }
+        }
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable { onOpenMessenger() },
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite)
+            ) {
+                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Email, contentDescription = null, tint = BrandBlue)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text("Messenger Inbox খুলুন", fontWeight = FontWeight.SemiBold, color = TextDark)
+                }
+            }
+        }
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable { onOpenNotifications() },
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite)
+            ) {
+                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Notifications, contentDescription = null, tint = BrandBlue)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text("Notifications দেখুন", fontWeight = FontWeight.SemiBold, color = TextDark)
+                }
+            }
+        }
+        item {
+            Button(
+                onClick = onLogout,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = BrandBlue),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("Log Out")
+            }
+        }
+    }
+}
+
+@Composable
+fun ShaplaLoginScreen(onLoginSuccess: () -> Unit) {
+    var phone by remember { mutableStateOf("") }
+    var otp by remember { mutableStateOf("") }
+    var otpMode by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = ScreenBg) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(text = "❀", fontSize = 64.sp, color = ShaplaGreen)
+            Text(text = "শাপলা", fontSize = 36.sp, fontWeight = FontWeight.Bold, color = ShaplaGreen)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = if (otpMode) "আপনার OTP কোড লিখুন (যেমন: 123456)" else "কাজ, সেবা, সব একসাথে।",
+                fontSize = 16.sp,
+                color = TextDark,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(32.dp))
+            if (!otpMode) {
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it.filter { ch -> ch.isDigit() }.take(10); message = "" },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("মোবাইল নম্বর") },
+                    placeholder = { Text("1XXXXXXXXX") },
+                    prefix = { Text("+880 ") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    shape = RoundedCornerShape(14.dp)
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                Button(
+                    onClick = {
+                        if (phone.length == 10 && phone.startsWith("1")) {
+                            otpMode = true
+                            message = "ডেমো ওটিপি: 123456 ব্যবহার করুন"
+                        } else {
+                            message = "সঠিক ১০ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন।"
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ShaplaGreen)
+                ) { Text("OTP-এর জন্য এগিয়ে যান", fontSize = 16.sp) }
+            } else {
+                Text(text = "+880 $phone", color = ShaplaGreen, fontWeight = FontWeight.Medium)
+                Spacer(modifier = Modifier.height(16.dp))
+                OutlinedTextField(
+                    value = otp,
+                    onValueChange = { otp = it.filter { ch -> ch.isDigit() }.take(6); message = "" },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("৬ সংখ্যার OTP") },
+                    placeholder = { Text("••••••") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    shape = RoundedCornerShape(14.dp)
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                Button(
+                    onClick = {
+                        if (otp == "123456" || otp.length == 6) onLoginSuccess()
+                        else message = "সঠিক ওটিপি দিন (123456)"
+                    },
+                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ShaplaGreen)
+                ) { Text("OTP যাচাই করুন", fontSize = 17.sp) }
+                TextButton(onClick = { otpMode = false; otp = ""; message = "" }) {
+                    Text("নম্বর পরিবর্তন করুন", color = ShaplaGreen)
+                }
+            }
+            if (message.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(message, color = ShaplaGreen, textAlign = TextAlign.Center, fontSize = 13.sp)
+            }
+            Spacer(modifier = Modifier.height(40.dp))
+            Text("Designed & Owned by", color = TextMuted, fontSize = 12.sp)
+            Text("মোঃ ইস্রাফিল হোসাইন", color = TextMuted, fontSize = 13.sp)
+        }
+    }
+}
