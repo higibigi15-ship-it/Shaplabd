@@ -1,22 +1,22 @@
-
 package com.shapla.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -24,224 +24,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val ShaplaGreen = Color(0xFF087F4F)
-private val ScreenBackground = Color(0xFFF7F7F7)
-private val TextDark = Color(0xFF343434)
-private val BorderGrey = Color(0xFFBDBDBD)
-private val ErrorColor = Color(0xFF8B2525)
+private val Background = Color(0xFFF4F9F5)
+private val Dark = Color(0xFF292929)
+private val CardBg = Color(0xFFFFFFFF)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         setContent {
             MaterialTheme {
-                ShaplaLoginScreen()
+                ShaplaMainApp()
             }
-        }
-    }
-}
-
-@Composable
-fun ShaplaLogo(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(76.dp)) {
-        val cx = size.width / 2f
-        val cy = size.height * 0.53f
-
-        // Lotus petals
-        val petalColors = listOf(
-            Color(0xFF16A064),
-            Color(0xFF087F4F),
-            Color(0xFF14945B),
-            Color(0xFF087F4F),
-            Color(0xFF16A064)
-        )
-
-        for (i in -2..2) {
-            val path = Path().apply {
-                moveTo(cx, cy + size.height * 0.28f)
-                quadraticTo(
-                    cx + i * size.width * 0.15f,
-                    cy - size.height * 0.62f,
-                    cx + i * size.width * 0.19f,
-                    cy - size.height * 0.05f
-                )
-                quadraticTo(
-                    cx + i * size.width * 0.12f,
-                    cy + size.height * 0.20f,
-                    cx,
-                    cy + size.height * 0.28f
-                )
-                close()
-            }
-
-            drawPath(
-                path = path,
-                color = petalColors[i + 2]
-            )
-        }
-
-        // Base leaves
-        val leaf = Path().apply {
-            moveTo(cx, cy + size.height * 0.18f)
-            quadraticTo(
-                cx - size.width * 0.48f,
-                cy - size.height * 0.03f,
-                cx - size.width * 0.43f,
-                cy + size.height * 0.30f
-            )
-            quadraticTo(
-                cx - size.width * 0.18f,
-                cy + size.height * 0.44f,
-                cx,
-                cy + size.height * 0.18f
-            )
-            close()
-        }
-
-        drawPath(leaf, Color(0xFF087F4F))
-
-        val rightLeaf = Path().apply {
-            moveTo(cx, cy + size.height * 0.18f)
-            quadraticTo(
-                cx + size.width * 0.48f,
-                cy - size.height * 0.03f,
-                cx + size.width * 0.43f,
-                cy + size.height * 0.30f
-            )
-            quadraticTo(
-                cx + size.width * 0.18f,
-                cy + size.height * 0.44f,
-                cx,
-                cy + size.height * 0.18f
-            )
-            close()
-        }
-
-        drawPath(rightLeaf, Color(0xFF14945B))
-    }
-}
-
-@Composable
-fun ShaplaLoginScreen() {
-    var phone by remember {
-        mutableStateOf("+880 1303556793")
-    }
-
-    var errorMessage by remember {
-        mutableStateOf(
-            "OTP পাঠানো যায়নি: An internal error has occurred.\n[BILLING_NOT_ENABLED]"
-        )
-    }
-
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = ScreenBackground
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 26.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            ShaplaLogo()
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = "শাপলা",
-                fontSize = 36.sp,
-                fontWeight = FontWeight.Bold,
-                color = ShaplaGreen
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = "কাজ, সেবা, সব একসাথে।",
-                fontSize = 15.sp,
-                color = TextDark,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(36.dp))
-
-            OutlinedTextField(
-                value = phone,
-                onValueChange = { phone = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("মোবাইল নম্বর") },
-                placeholder = { Text("+880 1303556793") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Phone
-                ),
-                shape = RoundedCornerShape(13.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = ShaplaGreen,
-                    unfocusedBorderColor = BorderGrey,
-                    focusedLabelColor = ShaplaGreen,
-                    cursorColor = ShaplaGreen
-                )
-            )
-
-            Spacer(modifier = Modifier.height(22.dp))
-
-            Button(
-                onClick = {
-                    errorMessage =
-                        "OTP পাঠানো যায়নি: An internal error has occurred.\n" +
-                        "[BILLING_NOT_ENABLED]"
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp),
-                shape = RoundedCornerShape(13.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = ShaplaGreen
-                )
-            ) {
-                Text(
-                    text = "SMS OTP পাঠান",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Text(
-                text = errorMessage,
-                modifier = Modifier.fillMaxWidth(),
-                fontSize = 12.sp,
-                lineHeight = 19.sp,
-                color = ErrorColor,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(44.dp))
-
-            Text(
-                text = "Designed & Owned by",
-                fontSize = 12.sp,
-                fontStyle = FontStyle.Italic,
-                color = Color(0xFF999999)
-            )
-
-            Spacer(modifier = Modifier.height(5.dp))
-
-            Text(
-                text = "Mohammad Israfil Hossain",
-                fontSize = 16.sp,
-                fontStyle = FontStyle.Italic,
-                fontWeight = FontWeight.Medium,
-                fontFamily = FontFamily.Cursive,
-                color = TextDark,
-                textAlign = TextAlign.Center
-            )
         }
     }
 }
@@ -254,4 +47,275 @@ fun ShaplaLogo(modifier: Modifier = Modifier) {
         fontSize = 64.sp,
         color = ShaplaGreen
     )
+}
+
+@Composable
+fun ShaplaMainApp() {
+    var isLoggedIn by remember { mutableStateOf(false) }
+    var currentScreen by remember { mutableStateOf("home") }
+
+    if (!isLoggedIn) {
+        ShaplaLoginScreen(onLoginSuccess = { isLoggedIn = true })
+    } else {
+        Scaffold(
+            bottomBar = {
+                NavigationBar(containerColor = Color.White) {
+                    NavigationBarItem(
+                        icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
+                        label = { Text("হোম") },
+                        selected = currentScreen == "home",
+                        onClick = { currentScreen = "home" }
+                    )
+                    NavigationBarItem(
+                        icon = { Icon(Icons.Default.Folder, contentDescription = "Vault") },
+                        label = { Text("ভল্ট") },
+                        selected = currentScreen == "vault",
+                        onClick = { currentScreen = "vault" }
+                    )
+                    NavigationBarItem(
+                        icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
+                        label = { Text("প্রোফাইল") },
+                        selected = currentScreen == "profile",
+                        onClick = { currentScreen = "profile" }
+                    )
+                }
+            }
+        ) { innerPadding ->
+            Box(modifier = Modifier.padding(innerPadding)) {
+                when (currentScreen) {
+                    "home" -> ShaplaHomeScreen()
+                    "vault" -> ShaplaVaultScreen()
+                    "profile" -> ShaplaProfileScreen(onLogout = { isLoggedIn = false })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ShaplaLoginScreen(onLoginSuccess: () -> Unit) {
+    var phone by remember { mutableStateOf("") }
+    var otp by remember { mutableStateOf("") }
+    var otpMode by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+
+    Surface(modifier = Modifier.fillMaxSize(), color = Background) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            ShaplaLogo()
+            Text(
+                text = "শাপলা",
+                fontSize = 36.sp,
+                fontWeight = FontWeight.Bold,
+                color = ShaplaGreen
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = if (otpMode) "আপনার OTP কোড লিখুন (যেমন: 123456)" else "কাজ, সেবা, সব একসাথে।",
+                fontSize = 16.sp,
+                color = Dark,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(32.dp))
+
+            if (!otpMode) {
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = {
+                        phone = it.filter { ch -> ch.isDigit() }.take(10)
+                        message = ""
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("মোবাইল নম্বর") },
+                    placeholder = { Text("1XXXXXXXXX") },
+                    prefix = { Text("+880 ") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    shape = RoundedCornerShape(14.dp)
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                Button(
+                    onClick = {
+                        if (phone.length == 10 && phone.startsWith("1")) {
+                            otpMode = true
+                            message = "ডেমো ওটিপি: 123456 ব্যবহার করুন"
+                        } else {
+                            message = "সঠিক ১০ সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন।"
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ShaplaGreen)
+                ) {
+                    Text(text = "OTP-এর জন্য এগিয়ে যান", fontSize = 16.sp)
+                }
+            } else {
+                Text(text = "+880 $phone", color = ShaplaGreen, fontWeight = FontWeight.Medium)
+                Spacer(modifier = Modifier.height(16.dp))
+                OutlinedTextField(
+                    value = otp,
+                    onValueChange = {
+                        otp = it.filter { ch -> ch.isDigit() }.take(6)
+                        message = ""
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("৬ সংখ্যার OTP") },
+                    placeholder = { Text("••••••") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    shape = RoundedCornerShape(14.dp)
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                Button(
+                    onClick = {
+                        if (otp == "123456" || otp.length == 6) {
+                            onLoginSuccess()
+                        } else {
+                            message = "সঠিক ওটিপি দিন (123456)"
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = ShaplaGreen)
+                ) {
+                    Text(text = "OTP যাচাই করুন", fontSize = 17.sp)
+                }
+                TextButton(
+                    onClick = {
+                        otpMode = false
+                        otp = ""
+                        message = ""
+                    }
+                ) {
+                    Text(text = "নম্বর পরিবর্তন করুন", color = ShaplaGreen)
+                }
+            }
+
+            if (message.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = message,
+                    color = ShaplaGreen,
+                    textAlign = TextAlign.Center,
+                    fontSize = 13.sp
+                )
+            }
+            Spacer(modifier = Modifier.height(40.dp))
+            Text(text = "Designed & Owned by", color = Color.Gray, fontSize = 12.sp)
+            Text(text = "মোঃ ইস্রাফিল হোসাইন", color = Color.Gray, fontSize = 13.sp)
+        }
+    }
+}
+
+@Composable
+fun ShaplaHomeScreen() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Background)
+            .padding(16.dp)
+    ) {
+        Text(
+            text = "স্বাগতম, মোঃ ইস্রাফিল হোসাইন",
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = ShaplaGreen
+        )
+        Text(
+            text = "আপনার ডিজিটাল সিকিউর ভল্ট ড্যাশবোর্ড",
+            fontSize = 13.sp,
+            color = Color.Gray
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+
+        val folders = listOf(
+            "Identity (পরিচয়পত্র)",
+            "Passport & Visa",
+            "Driving License",
+            "Land & Property (জমি-জমা)",
+            "Banking",
+            "My Devices"
+        )
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(folders) { folder ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = CardBg)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Folder, contentDescription = null, tint = ShaplaGreen)
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Text(
+                            text = folder,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            color = Dark
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ShaplaVaultScreen() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Background),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "ফাইল ও মাল্টিমিডিয়া ভল্ট সেকশন",
+            fontSize = 18.sp,
+            color = ShaplaGreen,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+@Composable
+fun ShaplaProfileScreen(onLogout: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Background)
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "মোঃ ইস্রাফিল হোসাইন",
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            color = Dark
+        )
+        Text(text = "+8801XXXXXXXXX", fontSize = 14.sp, color = Color.Gray)
+        Spacer(modifier = Modifier.height(30.dp))
+        Button(
+            onClick = onLogout,
+            colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Text(text = "লগ আউট করুন")
+        }
+    }
 }
