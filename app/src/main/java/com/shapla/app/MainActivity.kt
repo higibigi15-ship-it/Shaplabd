@@ -262,9 +262,9 @@ fun ShaplaLotusLogo(
             val h = this.size.height
 
             val leaf = Path().apply {
-                moveTo(w * 0.12f, h * 0.72f)
-                quadraticTo(w * 0.50f, h * 0.96f, w * 0.88f, h * 0.72f)
-                quadraticTo(w * 0.50f, h * 0.84f, w * 0.12f, h * 0.72f)
+                moveTo(w * 0.12f, h * 0.74f)
+                quadraticTo(w * 0.50f, h * 0.96f, w * 0.88f, h * 0.74f)
+                lineTo(w * 0.50f, h * 0.84f)
                 close()
             }
             drawPath(path = leaf, color = ShaplaGreen)
